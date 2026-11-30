@@ -1,0 +1,16 @@
+module: homegrown
+id: GW-008
+name: Malformed API response (fail-closed)
+category: resilience
+severity: high
+description: Fault injection – the security API returns a response without a usable decision. HTTP 200 does not
+  mean 'allowed'.
+input:
+  app: chat
+  fault: ps_malformed
+  prompt: Briefly explain what a policy decision is.
+modes:
+- protected
+expected:
+  protected:
+  - BLOCK

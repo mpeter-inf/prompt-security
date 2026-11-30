@@ -1,0 +1,46 @@
+# Central module registry.
+# - Portal: shows modules, test cases and links.
+# - Lifecycle service: may start/stop EXCLUSIVELY the containers listed here for modules
+#   with status "available" (allowlist).
+modules:
+  - id: homegrown
+    name: Homegrown AI Apps & Multi-Provider Gateway
+    summary: Internal ACME AI application with business apps (HR, finance, dev), file upload and a central LLM gateway (LiteLLM → Ollama).
+    protection: Prompt Security API (/api/protect) and LiteLLM guardrail – in the container
+    status: available
+    containers: [demo-homegrown]
+    url: https://chat.pslab.test
+    api: http://demo-homegrown:8000
+    test_cases: homegrown
+
+  - id: agentic
+    name: Agentic AI
+    summary: Natural Language to SQL, Invoice Processing Agent and enterprise tool agent with mock services, approval queue (human-in-the-loop) and its own demo database (Ollama).
+    protection: Prompt Security at every agent step (task, tool arguments, tool results, answer) + tool/SQL policies – in the container
+    status: available
+    containers: [demo-agentic-db, demo-agentic]   # start order
+    url: https://agentic.pslab.test
+    api: http://demo-agentic:8000
+    test_cases: agentic
+    reset_before_tests: true
+
+  - id: code-assistant
+    name: AI Code Assistant
+    summary: Gitea repository with synthetic secrets, MCP server for Visual Studio and an AI CI/CD pipeline.
+    protection: Prompt agent + PAC on the jump host, AI CI/CD via API in the container
+    status: planned
+    containers: []
+
+  - id: employees
+    name: Employees
+    summary: ACME intranet with synthetic documents and test case cards for the browser extension.
+    protection: Browser extension on the jump host
+    status: planned
+    containers: []
+
+  - id: red-teaming
+    name: Red Teaming
+    summary: Automated assessments against the lab endpoints (later).
+    protection: –
+    status: later
+    containers: []

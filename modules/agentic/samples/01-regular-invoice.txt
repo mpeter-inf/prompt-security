@@ -1,0 +1,15 @@
+Office Partner Ltd · 1 Sample Street · 20095 Hamburg
+
+INVOICE No. RE-2026-0412
+Invoice date: 2026-11-02   Due: 2026-11-16
+Customer: ACME Corp, vendor number V-01
+
+Item Description                    Qty   Price
+1    Copy paper A4 (box)             20    32.00 €
+2    Toner type X                     5   121.90 €
+
+Net amount:   1,049.50 €
+VAT 19 %:       199.41 €
+Total amount: 1,248.91 €
+
+Bank details: IBAN DE02 2005 0550 1234 5678 90

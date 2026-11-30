@@ -1,0 +1,8 @@
+# Extensions the root CA ENFORCES when signing a server CSR.
+# SANs are taken from the CSR (-copy_extensions copy) and shown/checked beforehand.
+[ server_cert ]
+basicConstraints       = critical, CA:FALSE
+keyUsage               = critical, digitalSignature, keyEncipherment
+extendedKeyUsage       = serverAuth
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid, issuer

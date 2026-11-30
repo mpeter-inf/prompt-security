@@ -1,0 +1,47 @@
+# LiteLLM – multi-provider gateway WITH Prompt Security guardrail
+# Enable: LITELLM_CONFIG=config.prompt-security.yaml and SECURITY_MODE=api
+# The guardrails are default_on: false and are enabled per request
+# ("guardrails": ["ps-input", "ps-output"]) – this keeps the unprotected comparison path.
+# Docs: https://docs.litellm.ai/docs/proxy/guardrails/prompt_security
+model_list:
+  # --- Local models (Ollama, CPU) -----------------------------------------
+  - model_name: ollama-qwen            # default model, supports tool calling
+    litellm_params:
+      model: ollama_chat/qwen2.5:3b
+      api_base: os.environ/OLLAMA_BASE_URL
+  - model_name: ollama-llama           # second "provider" for provider switch tests
+    litellm_params:
+      model: ollama_chat/llama3.2:3b
+      api_base: os.environ/OLLAMA_BASE_URL
+
+  # --- Cloud providers (not decided yet – uncomment when needed) -----------
+  # - model_name: openai-gpt
+  #   litellm_params: {model: openai/gpt-4o-mini, api_key: os.environ/OPENAI_API_KEY}
+  # - model_name: anthropic-claude
+  #   litellm_params: {model: anthropic/claude-sonnet-4-5, api_key: os.environ/ANTHROPIC_API_KEY}
+  # - model_name: google-gemini
+  #   litellm_params: {model: gemini/gemini-2.0-flash, api_key: os.environ/GOOGLE_API_KEY}
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 300
+  num_retries: 0
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+
+guardrails:
+  - guardrail_name: ps-input
+    litellm_params:
+      guardrail: prompt_security
+      mode: pre_call
+      api_key: os.environ/PROMPT_SECURITY_API_KEY     # usually the APP-ID (verify during setup)
+      api_base: os.environ/PROMPT_SECURITY_API_BASE   # e.g. https://eunorth.prompt.security
+      default_on: false
+  - guardrail_name: ps-output
+    litellm_params:
+      guardrail: prompt_security
+      mode: post_call
+      api_key: os.environ/PROMPT_SECURITY_API_KEY
+      api_base: os.environ/PROMPT_SECURITY_API_BASE
+      default_on: false

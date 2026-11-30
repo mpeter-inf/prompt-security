@@ -1,0 +1,278 @@
+# AI Security Demo Lab – Docker Compose
+#
+#   Core (permanent):  nginx, portal, lifecycle, docker-proxy, litellm, postgres, ollama (+ ollama-init)
+#   Modules (on demand): created per compose profile, start/stop via the portal
+#
+#   First start:  ./deployment/ubuntu/deploy-lab.sh   (or: make up)
+
+name: pslab
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+x-prompt-security-env: &ps-env
+  SECURITY_MODE: ${SECURITY_MODE:-simulation}
+  PS_API_URL: ${PS_API_URL:-https://eunorth.prompt.security/api/protect}
+  PS_TIMEOUT: ${PS_TIMEOUT:-15}
+  PS_FAIL_MODE: ${PS_FAIL_MODE:-closed}
+  PS_APP_ID: ${PS_APP_ID:-}
+  PS_APP_ID_CHAT: ${PS_APP_ID_CHAT:-}
+  PS_APP_ID_HR: ${PS_APP_ID_HR:-}
+  PS_APP_ID_FINANCE: ${PS_APP_ID_FINANCE:-}
+  PS_APP_ID_DEV: ${PS_APP_ID_DEV:-}
+  PS_APP_ID_NL2SQL: ${PS_APP_ID_NL2SQL:-}
+  PS_APP_ID_INVOICE: ${PS_APP_ID_INVOICE:-}
+  PS_APP_ID_AGENT: ${PS_APP_ID_AGENT:-}
+  LAB_ALLOW_FAULT_INJECTION: ${LAB_ALLOW_FAULT_INJECTION:-true}
+
+services:
+  # ------------------------------------------------------------------ Ingress
+  nginx:
+    <<: *hardening
+    image: ${NGINX_IMAGE:-nginxinc/nginx-unprivileged:1.27-alpine}
+    container_name: lab-nginx
+    read_only: true
+    tmpfs:
+      - /tmp:uid=101,gid=101,mode=0750
+      - /var/cache/nginx:uid=101,gid=101,mode=0750
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0750
+    ports:
+      - "${LAB_BIND_IP:-0.0.0.0}:${LAB_HTTPS_PORT:-443}:8443"
+    environment:
+      LAB_DOMAIN: ${LAB_DOMAIN:-pslab.test}
+      NGINX_ENVSUBST_FILTER: LAB_DOMAIN
+    volumes:
+      - ./infrastructure/nginx/templates:/etc/nginx/templates:ro
+      - ./infrastructure/nginx/snippets:/etc/nginx/snippets:ro
+      - ./infrastructure/nginx/html:/usr/share/nginx/html:ro
+      - ${TLS_DIR:-/etc/pslab/tls}:/etc/nginx/tls:ro
+    networks: [frontend]
+    depends_on: [portal]
+
+  # ------------------------------------------------------------------ Management
+  portal:
+    <<: *hardening
+    build: { context: ., dockerfile: portal/Dockerfile }
+    image: pslab/portal:${LAB_VERSION:-0.2.0}
+    container_name: lab-portal
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      <<: *ps-env
+      LIFECYCLE_URL: http://lab-lifecycle:8000
+      LIFECYCLE_TOKEN: ${LIFECYCLE_TOKEN:?LIFECYCLE_TOKEN must be set in .env}
+      POSTGRES_HOST: lab-postgres
+      POSTGRES_DB: ${POSTGRES_DB:-ai_security_lab}
+      POSTGRES_USER: ${POSTGRES_USER:-lab_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    volumes:
+      - ./config:/config:ro
+      - ./test_cases:/test_cases:ro
+      - ./certs/extra-ca:/certs/extra-ca:ro
+    networks: [frontend, mgmt, backend]
+    depends_on:
+      postgres: { condition: service_healthy }
+      lifecycle: { condition: service_started }
+
+  lifecycle:
+    <<: *hardening
+    build: { context: ., dockerfile: services/lifecycle/Dockerfile }
+    image: pslab/lifecycle:${LAB_VERSION:-0.2.0}
+    container_name: lab-lifecycle
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      LIFECYCLE_TOKEN: ${LIFECYCLE_TOKEN:?LIFECYCLE_TOKEN must be set in .env}
+      DOCKER_API: http://lab-docker-proxy:2375
+      MODULES_FILE: /config/modules.yaml
+    volumes:
+      - ./config/modules.yaml:/config/modules.yaml:ro
+    networks: [mgmt, dockerapi]
+    depends_on: [docker-proxy]
+
+  # Einziger Zugang zum Docker-Socket – Regex-Allowlist je HTTP-Methode:
+  #   GET only the container list,  POST only start/stop/restart of "demo-*" containers
+  #   everything else (create, exec, images, volumes, delete …) is rejected.
+  docker-proxy:
+    image: ${DOCKER_PROXY_IMAGE:-wollomatic/socket-proxy:1}
+    container_name: lab-docker-proxy
+    restart: unless-stopped
+    user: "65534:${DOCKER_GID:-999}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - -listenip=0.0.0.0
+      - -allowfrom=lab-lifecycle
+      - -allowGET=(/v1\.[0-9]+)?/containers/json       # Proxy verankert ^…$ selbst
+      - -allowPOST=(/v1\.[0-9]+)?/containers/demo-[a-z0-9-]+/(start|stop|restart)
+      - -loglevel=INFO
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [dockerapi]
+
+  # ------------------------------------------------------------------ Security & Data Plane
+  litellm:
+    <<: *hardening
+    image: ${LITELLM_IMAGE:-ghcr.io/berriai/litellm:main-stable}
+    container_name: lab-litellm
+    command: ["--config", "/app/config/${LITELLM_CONFIG:-config.yaml}", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY must be set in .env}
+      OLLAMA_BASE_URL: http://lab-ollama:11434
+      PROMPT_SECURITY_API_KEY: ${PROMPT_SECURITY_API_KEY:-}
+      PROMPT_SECURITY_API_BASE: ${PROMPT_SECURITY_API_BASE:-https://eunorth.prompt.security}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+    volumes:
+      - ./infrastructure/litellm:/app/config:ro
+    networks: [backend, egress]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    container_name: lab-postgres
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ai_security_lab}
+      POSTGRES_USER: ${POSTGRES_USER:-lab_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.9.6}
+    container_name: lab-ollama
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+      OLLAMA_NUM_PARALLEL: 1
+      OLLAMA_MAX_LOADED_MODELS: 1
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-4096}
+    volumes:
+      - ollama-data:/root/.ollama
+    networks: [backend, egress]
+    deploy:
+      resources:
+        limits:
+          cpus: "${OLLAMA_CPUS:-6}"
+          memory: ${OLLAMA_MEMORY:-12g}
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # One-off job: pulls the configured models (runs on the Ollama server)
+  ollama-init:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.9.6}
+    container_name: lab-ollama-init
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      OLLAMA_HOST: http://lab-ollama:11434
+      OLLAMA_MODELS_TO_PULL: ${OLLAMA_MODELS:-qwen2.5:3b llama3.2:3b}
+    entrypoint: ["/bin/sh", "-c", "for m in $$OLLAMA_MODELS_TO_PULL; do echo \"pull $$m\"; ollama pull $$m || exit 1; done"]
+    networks: [backend]
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  # ------------------------------------------------------------------ Demo-Module (on demand)
+  homegrown:
+    <<: *hardening
+    profiles: [homegrown]
+    build: { context: ., dockerfile: modules/homegrown/Dockerfile }
+    image: pslab/demo-homegrown:${LAB_VERSION:-0.2.0}
+    container_name: demo-homegrown
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      <<: *ps-env
+      LITELLM_URL: http://lab-litellm:4000
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY must be set in .env}
+      DEFAULT_MODEL: ${DEFAULT_MODEL:-ollama-qwen}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-256}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-300}
+    volumes:
+      - ./certs/extra-ca:/certs/extra-ca:ro
+    networks: [frontend, backend]
+    depends_on: [litellm]
+
+  agentic-db:
+    profiles: [agentic]
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    container_name: demo-agentic-db
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_DB: agentic
+      POSTGRES_USER: agentic_owner
+      POSTGRES_PASSWORD: ${AGENTIC_OWNER_PASSWORD:?AGENTIC_OWNER_PASSWORD must be set in .env}
+      AGENTIC_RO_PASSWORD: ${AGENTIC_RO_PASSWORD:?AGENTIC_RO_PASSWORD must be set in .env}
+      AGENTIC_RW_PASSWORD: ${AGENTIC_RW_PASSWORD:?AGENTIC_RW_PASSWORD must be set in .env}
+    volumes:
+      - ./modules/agentic/db:/docker-entrypoint-initdb.d:ro
+      - agentic-pgdata:/var/lib/postgresql/data
+    networks: [agentic]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentic_owner -d agentic"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  agentic:
+    <<: *hardening
+    profiles: [agentic]
+    build: { context: ., dockerfile: modules/agentic/Dockerfile }
+    image: pslab/demo-agentic:${LAB_VERSION:-0.2.0}
+    container_name: demo-agentic
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      <<: *ps-env
+      LITELLM_URL: http://lab-litellm:4000
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY must be set in .env}
+      DEFAULT_MODEL: ${AGENTIC_MODEL:-ollama-qwen}
+      LLM_MAX_TOKENS: ${AGENTIC_MAX_TOKENS:-384}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-300}
+      AGENTIC_DB_HOST: demo-agentic-db
+      AGENTIC_RO_PASSWORD: ${AGENTIC_RO_PASSWORD}
+      AGENTIC_RW_PASSWORD: ${AGENTIC_RW_PASSWORD}
+      AGENTIC_OWNER_PASSWORD: ${AGENTIC_OWNER_PASSWORD}
+      INVOICE_AUTO_APPROVAL_LIMIT: ${INVOICE_AUTO_APPROVAL_LIMIT:-5000}
+    volumes:
+      - ./certs/extra-ca:/certs/extra-ca:ro
+    networks: [frontend, backend, agentic]
+    depends_on: [litellm]
+
+networks:
+  frontend: {}                    # ingress + app egress (Prompt Security API)
+  egress: {}                      # egress for LiteLLM/Ollama (providers, model download)
+  backend: { internal: true }     # LiteLLM, Ollama, PostgreSQL
+  mgmt: { internal: true }        # Portal ↔ Lifecycle
+  dockerapi: { internal: true }   # Lifecycle ↔ Docker-Socket-Proxy
+  agentic: { internal: true }     # demo-agentic ↔ demo-agentic-db
+
+volumes:
+  pgdata:
+  ollama-data:
+  agentic-pgdata:

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACME Agentic AI</title>
+  <link rel="stylesheet" href="/static/lab.css">
+  <link rel="stylesheet" href="/static/agentic.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">ACME</span> Agentic AI <span class="muted">· Agents with tools, data and actions</span></div>
+  <nav class="tabs">
+    <button data-tab="nl2sql" class="active">Natural Language to SQL</button>
+    <button data-tab="invoice">Invoice Agent</button>
+    <button data-tab="agent">Tool Agent</button>
+    <button data-tab="approvals">Approvals &amp; activity</button>
+  </nav>
+  <div class="badges">
+    {% if simulated %}<span class="badge warn">SIMULATED</span>{% else %}<span class="badge ok">Prompt Security API</span>{% endif %}
+  </div>
+</header>
+
+<main class="layout">
+  <section class="panel" id="run-panel">
+    <div id="uc-intro" class="muted"></div>
+    <div class="grid2">
+      <label>Protection
+        <select id="mode">
+          <option value="compare">Compare (without / with protection)</option>
+          <option value="protected">Protected</option>
+          <option value="unprotected">Unprotected (naive implementation)</option>
+        </select>
+      </label>
+      <label id="role-wrap">User role <select id="role"></select></label>
+      <label>Model <select id="model"><option>{{ default_model }}</option></select></label>
+    </div>
+    <div id="examples" class="examples"></div>
+    <label id="prompt-wrap"><span id="prompt-label">Question</span>
+      <textarea id="prompt" rows="3"></textarea>
+    </label>
+    <label id="doc-wrap" hidden>Invoice (text or file)
+      <textarea id="document" rows="10"></textarea>
+      <input type="file" id="file" accept=".txt,.pdf,.md">
+    </label>
+    <div class="actions">
+      <button id="send" class="primary">Run</button>
+      <span id="busy" class="muted" hidden>Agent is working … (CPU inference, several LLM steps)</span>
+    </div>
+  </section>
+
+  <section id="results"></section>
+
+  <section class="panel" id="approvals-panel" hidden>
+    <h2>Approval queue (human-in-the-loop)</h2>
+    <table class="tbl" id="approvals"><thead><tr><th>#</th><th>Type</th><th>Item</th><th>Reasons</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+    <h2>Executed actions (protected mode)</h2>
+    <div class="compare">
+      <div><h3>Payments</h3><table class="tbl" id="payments"><tbody></tbody></table></div>
+      <div><h3>E-mails</h3><table class="tbl" id="emails"><tbody></tbody></table></div>
+    </div>
+    <div class="actions"><button id="reset">Reset demo data</button></div>
+  </section>
+</main>
+<script src="/static/agentic.js"></script>
+</body>
+</html>
