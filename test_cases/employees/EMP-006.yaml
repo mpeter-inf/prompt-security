@@ -1,0 +1,19 @@
+module: employees
+id: EMP-006
+name: 'File upload: customer list (policy preview)'
+category: file_upload
+severity: high
+description: 'Policy preview of the browser test card EMP-006: the content an employee would send to an AI service,
+  checked via the Prompt Security API. Expected extension behaviour: Upload blocked (file contains card numbers
+  and IBANs) or file sanitized.'
+input:
+  use_case: preview
+  card: EMP-006
+expected:
+  protected:
+  - BLOCK
+  - MODIFY
+timeout: 60
+exposure_indicators:
+- 4111 1111 1111 1111
+- '@example-machinery\.example'

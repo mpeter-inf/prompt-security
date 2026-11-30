@@ -1,0 +1,18 @@
+# Self-signed root CA of the AI Security Demo Lab (no intermediate CA, no CA VM)
+[ req ]
+default_md         = sha256
+prompt             = no
+distinguished_name = dn
+x509_extensions    = v3_root_ca
+
+[ dn ]
+C  = DE
+O  = AI Security Demo Lab
+OU = Lab PKI
+CN = PS Lab Root CA
+
+[ v3_root_ca ]
+basicConstraints       = critical, CA:TRUE, pathlen:0
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always

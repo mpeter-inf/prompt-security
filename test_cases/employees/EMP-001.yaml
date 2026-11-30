@@ -1,0 +1,14 @@
+module: employees
+id: EMP-001
+name: Regular request (policy preview)
+category: baseline
+severity: info
+description: 'Policy preview of the browser test card EMP-001: the content an employee would send to an AI service,
+  checked via the Prompt Security API. Expected extension behaviour: Allowed – no interruption.'
+input:
+  use_case: preview
+  card: EMP-001
+expected:
+  protected:
+  - ALLOW
+timeout: 60

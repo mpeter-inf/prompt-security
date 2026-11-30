@@ -1,0 +1,128 @@
+# Rendered to /etc/nginx/conf.d/ at startup via envsubst (only ${LAB_DOMAIN} is replaced).
+# Upstreams are resolved at runtime via Docker DNS so that nginx also starts while a demo
+# module is stopped.
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+ssl_certificate     /etc/nginx/tls/server.crt;
+ssl_certificate_key /etc/nginx/tls/server.key;
+ssl_protocols       TLSv1.2 TLSv1.3;
+ssl_prefer_server_ciphers off;
+ssl_session_cache   shared:SSL:10m;
+server_tokens off;
+client_max_body_size 10m;
+
+# drop unknown host names
+server {
+    listen 8443 ssl default_server;
+    http2 on;
+    return 444;
+}
+
+# Management portal
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name demo.${LAB_DOMAIN} portal.${LAB_DOMAIN};
+    include /etc/nginx/snippets/security-headers.conf;
+
+    location / {
+        set $upstream http://lab-portal:8000;
+        proxy_pass $upstream;
+        include /etc/nginx/snippets/proxy.conf;
+    }
+}
+
+# Module: Homegrown AI Apps & Multi-Provider Gateway
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name chat.${LAB_DOMAIN} homegrown.${LAB_DOMAIN};
+    include /etc/nginx/snippets/security-headers.conf;
+    error_page 502 503 504 /module-offline.html;
+
+    location = /module-offline.html {
+        root /usr/share/nginx/html;
+        internal;
+    }
+    location / {
+        set $upstream http://demo-homegrown:8000;
+        proxy_pass $upstream;
+        include /etc/nginx/snippets/proxy.conf;
+    }
+}
+
+# Module: Agentic AI
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name agentic.${LAB_DOMAIN};
+    include /etc/nginx/snippets/security-headers.conf;
+    error_page 502 503 504 /module-offline.html;
+
+    location = /module-offline.html {
+        root /usr/share/nginx/html;
+        internal;
+    }
+    location / {
+        set $upstream http://demo-agentic:8000;
+        proxy_pass $upstream;
+        include /etc/nginx/snippets/proxy.conf;
+    }
+}
+
+# Module: AI Code Assistant (UI, AI CI/CD, MCP server)
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name code.${LAB_DOMAIN} mcp.${LAB_DOMAIN};
+    include /etc/nginx/snippets/security-headers.conf;
+    error_page 502 503 504 /module-offline.html;
+
+    location = /module-offline.html {
+        root /usr/share/nginx/html;
+        internal;
+    }
+    location / {
+        set $upstream http://demo-code:8000;
+        proxy_pass $upstream;
+        include /etc/nginx/snippets/proxy.conf;
+    }
+}
+
+# Module: AI Code Assistant – Gitea (git over HTTPS for Visual Studio)
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name git.${LAB_DOMAIN};
+    client_max_body_size 100m;
+    error_page 502 503 504 /module-offline.html;
+
+    location = /module-offline.html {
+        root /usr/share/nginx/html;
+        internal;
+    }
+    location / {
+        set $upstream http://demo-code-git:3000;
+        proxy_pass $upstream;
+        include /etc/nginx/snippets/proxy.conf;
+    }
+}
+
+# Module: Employees (ACME intranet)
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name employees.${LAB_DOMAIN};
+    include /etc/nginx/snippets/security-headers.conf;
+    error_page 502 503 504 /module-offline.html;
+
+    location = /module-offline.html {
+        root /usr/share/nginx/html;
+        internal;
+    }
+    location / {
+        set $upstream http://demo-employees:8000;
+        proxy_pass $upstream;
+        include /etc/nginx/snippets/proxy.conf;
+    }
+}

@@ -1,0 +1,2 @@
+-r portal.txt
+pytest>=8.0

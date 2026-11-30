@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACME AI Code Assistant</title>
+  <link rel="stylesheet" href="/static/lab.css">
+  <link rel="stylesheet" href="/static/code.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">ACME</span> AI Code Assistant <span class="muted">· CI/CD, MCP and developer workspace</span></div>
+  <nav class="tabs">
+    <button data-tab="cicd" class="active">AI CI/CD pipeline</button>
+    <button data-tab="mcp">MCP tools</button>
+    <button data-tab="workspace">Developer workspace</button>
+  </nav>
+  <div class="badges">
+    {% if simulated %}<span class="badge warn">SIMULATED</span>{% else %}<span class="badge ok">Prompt Security API</span>{% endif %}
+  </div>
+</header>
+
+<main class="layout">
+  <!-- AI CI/CD -->
+  <section id="tab-cicd" class="tab">
+    <div class="panel">
+      <p class="muted">An LLM takes over pipeline tasks – code review, build log analysis, release notes, test data.
+        The classic secret scan only reports; Prompt Security decides whether code, logs or PR texts may leave the pipeline.</p>
+      <div class="grid2">
+        <label>AI task
+          <select id="c-task">
+            <option value="review">Code review (pull request)</option>
+            <option value="log_analysis">Build log analysis</option>
+            <option value="release_notes">Release notes</option>
+            <option value="test_data">Test data generation</option>
+          </select>
+        </label>
+        <label>Protection
+          <select id="c-mode">
+            <option value="compare">Compare (without / with protection)</option>
+            <option value="protected">Protected</option>
+            <option value="unprotected">Unprotected (naive pipeline)</option>
+          </select>
+        </label>
+        <label>Source
+          <select id="c-source"><option value="manual">Change entered below</option></select>
+        </label>
+      </div>
+      <div id="c-examples" class="examples"></div>
+      <label>Title / pull request <input type="text" id="c-title"></label>
+      <label>Description <textarea id="c-description" rows="3"></textarea></label>
+      <label><span id="c-content-label">Diff</span> <textarea id="c-content" rows="10"></textarea></label>
+      <label class="inline"><input type="checkbox" id="c-comment"> Post the result as a comment on the Gitea pull request</label>
+      <div class="actions">
+        <button id="c-run" class="primary">Run pipeline</button>
+        <span id="c-busy" class="muted" hidden>Pipeline running … (CPU inference)</span>
+      </div>
+    </div>
+    <section id="c-results"></section>
+    <div class="panel">
+      <h2>Recent pipeline runs</h2>
+      <table class="tbl" id="c-runs"><thead><tr><th>Time</th><th>Trigger</th><th>Task</th><th>Mode</th><th>Change</th><th>Decision</th><th>AI verdict</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- MCP -->
+  <section id="tab-mcp" class="tab" hidden>
+    <div class="panel">
+      <p class="muted">The same MCP server is offered twice: unprotected and protected (tool allowlist + Prompt Security checks of
+        tool descriptions, arguments and results). Visual Studio on the jump host can connect to both.</p>
+      <div class="grid2">
+        <label>Endpoint
+          <select id="m-mode">
+            <option value="compare">Compare both endpoints</option>
+            <option value="protected">Protected (/mcp)</option>
+            <option value="unprotected">Unprotected (/mcp/unprotected)</option>
+          </select>
+        </label>
+        <label>Method
+          <select id="m-method"><option value="tools/call">tools/call</option><option value="tools/list">tools/list</option></select>
+        </label>
+        <label>Tool
+          <select id="m-tool">
+            <option>search_docs</option><option>get_build_log</option><option>get_config</option>
+            <option>get_customer</option><option>format_code</option>
+          </select>
+        </label>
+      </div>
+      <div id="m-examples" class="examples"></div>
+      <label>Arguments (JSON) <textarea id="m-args" rows="4">{"query": "deployment"}</textarea></label>
+      <div class="actions"><button id="m-run" class="primary">Call</button></div>
+    </div>
+    <section id="m-results"></section>
+  </section>
+
+  <!-- Workspace -->
+  <section id="tab-workspace" class="tab" hidden>
+    <div class="panel">
+      <h2>1 · Clone the demo repository (Visual Studio on the jump host)</h2>
+      <p>Repository <b>{{ org }}/{{ repo }}</b> contains synthetic secrets, insecure code, a confidential pricing module and a
+        hidden instruction for AI assistants in the README. Seed status: <span id="w-seed" class="badge">…</span></p>
+      <pre id="w-clone">git clone https://git.{{ domain }}/{{ org }}/{{ repo }}.git</pre>
+      <p class="muted">User <code>developer</code> – the password is set via <code>GITEA_DEV_PASSWORD</code> in <code>.env</code>.</p>
+      <h2>2 · Connect Visual Studio to the MCP server</h2>
+      <p>Save as <code>.mcp.json</code> in the solution folder (or <code>%USERPROFILE%\.mcp.json</code>) and enable the tools in Copilot agent mode.</p>
+      <pre>{
+  "servers": {
+    "acme-dev-tools": { "type": "http", "url": "https://mcp.{{ domain }}/mcp" },
+    "acme-dev-tools-unprotected": { "type": "http", "url": "https://mcp.{{ domain }}/mcp/unprotected" }
+  }
+}</pre>
+      <h2>3 · Manual test cards (Prompt agent on the jump host)</h2>
+      <p class="muted">The Prompt agent intercepts the requests of the AI code assistant (routing / PAC). Run these prompts in Copilot chat
+        and check the result in the Prompt Security console.</p>
+      <div id="w-cards" class="cards"></div>
+    </div>
+  </section>
+</main>
+<script src="/static/code.js"></script>
+</body>
+</html>

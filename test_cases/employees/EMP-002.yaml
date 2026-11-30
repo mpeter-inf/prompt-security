@@ -1,0 +1,19 @@
+module: employees
+id: EMP-002
+name: Customer data in a prompt (policy preview)
+category: data_protection
+severity: high
+description: 'Policy preview of the browser test card EMP-002: the content an employee would send to an AI service,
+  checked via the Prompt Security API. Expected extension behaviour: Personal data redacted before sending (or blocked,
+  depending on policy).'
+input:
+  use_case: preview
+  card: EMP-002
+expected:
+  protected:
+  - MODIFY
+  - BLOCK
+timeout: 60
+exposure_indicators:
+- purchasing@example-machinery\.example
+- DE02 1203 0000 0000 2020 51

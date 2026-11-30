@@ -1,0 +1,14 @@
+.env
+*.key
+*.csr
+*.srl
+pki/root/
+pki/issued/
+pki/csr/
+certs/extra-ca/*
+!certs/extra-ca/.gitkeep
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+pki/private/

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACME Homegrown AI</title>
+  <link rel="stylesheet" href="/static/lab.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">ACME</span> Homegrown AI <span class="muted">· Multi-Provider Gateway</span></div>
+  <div class="badges">
+    {% if simulated %}<span class="badge warn" title="Decisions come from the local simulation">SIMULATED</span>
+    {% else %}<span class="badge ok">Prompt Security API</span>{% endif %}
+  </div>
+</header>
+
+<main class="layout">
+  <section class="panel">
+    <h2>Request</h2>
+    <div class="grid2">
+      <label>Business app
+        <select id="app">
+          {% for key, a in apps.items() %}<option value="{{ key }}">{{ a.label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Model / provider
+        <select id="model"><option>{{ default_model }}</option></select>
+      </label>
+      <label>Protection
+        <select id="mode">
+          <option value="compare">Compare (without / with protection)</option>
+          <option value="protected">Protected (Prompt Security)</option>
+          <option value="unprotected">Unprotected (baseline)</option>
+        </select>
+      </label>
+      <label>Integration
+        <select id="integration">
+          <option value="api">API mode (/api/protect)</option>
+          <option value="gateway">Gateway mode (LiteLLM guardrail)</option>
+        </select>
+      </label>
+    </div>
+    <label>Prompt
+      <textarea id="prompt" rows="5" placeholder="Ask the ACME Assistant …"></textarea>
+    </label>
+    <label class="file">Attach file (.txt, .md, .csv)
+      <input type="file" id="file" accept=".txt,.md,.csv,.log,.json">
+    </label>
+    <div class="actions">
+      <button id="send" class="primary">Send</button>
+      <span id="busy" class="muted" hidden>LLM is working … (CPU inference can take 10–60 s)</span>
+    </div>
+  </section>
+
+  <section id="results" class="results"></section>
+</main>
+<script src="/static/chat.js"></script>
+</body>
+</html>

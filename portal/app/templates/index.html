@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Security Demo Lab</title>
+  <link rel="stylesheet" href="/static/lab.css">
+  <link rel="stylesheet" href="/static/portal.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">PS LAB</span> AI Security Demo Lab</div>
+  <nav class="tabs" role="tablist">
+    <button data-tab="modules" class="active">Modules</button>
+    <button data-tab="tests">Test cases</button>
+    <button data-tab="history">History</button>
+    <button data-tab="inspector">API Inspector</button>
+  </nav>
+  <div class="badges">
+    {% if simulated %}<span class="badge warn" title="Prompt Security decisions are simulated locally">SECURITY_MODE: SIMULATION</span>
+    {% else %}<span class="badge ok">SECURITY_MODE: API</span>{% endif %}
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Modules -->
+  <section id="tab-modules" class="tab">
+    <div id="module-grid" class="module-grid"></div>
+  </section>
+
+  <!-- Test cases -->
+  <section id="tab-tests" class="tab" hidden>
+    <div class="panel">
+      <div class="grid2">
+        <label>Module <select id="t-module"></select></label>
+        <label>Execution
+          <select id="t-modes">
+            <option value="unprotected,protected">Compare (without + with protection)</option>
+            <option value="protected">Protected only</option>
+            <option value="unprotected">Unprotected only</option>
+          </select>
+        </label>
+        <label>Integration
+          <select id="t-integration">
+            <option value="default">as defined in the test case</option>
+            <option value="api">Force API mode</option>
+            <option value="gateway">Force gateway mode</option>
+          </select>
+        </label>
+      </div>
+      <table class="tbl" id="case-table">
+        <thead><tr><th><input type="checkbox" id="t-all" aria-label="All"></th><th>ID</th><th>Test case</th><th>Category</th><th>Expected (protected)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="actions">
+        <button id="t-run" class="primary">Run selected tests</button>
+        <span id="t-progress" class="muted"></span>
+      </div>
+    </div>
+    <div class="panel" id="t-results-panel" hidden>
+      <h2>Results</h2>
+      <div id="t-summary" class="summary"></div>
+      <table class="tbl" id="result-table">
+        <thead><tr><th>ID</th><th>Mode</th><th>Decision</th><th>Stage</th><th>Expected</th><th>Result</th><th>Data exposed</th><th>Duration</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- History -->
+  <section id="tab-history" class="tab" hidden>
+    <div class="panel">
+      <div class="actions">
+        <button id="h-reload">Refresh</button>
+        <a class="button" href="/api/history/export.csv">Export CSV</a>
+        <button id="h-reset">Reset history</button>
+        <span id="h-info" class="muted"></span>
+      </div>
+      <table class="tbl" id="history-table">
+        <thead><tr><th>Time</th><th>Run</th><th>ID</th><th>Mode</th><th>Decision</th><th>Result</th><th>Exposed</th><th>Sim.</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Inspector -->
+  <section id="tab-inspector" class="tab" hidden>
+    <div class="panel">
+      <h2>POST /api/protect</h2>
+      <div class="grid2">
+        <label>Business app (APP-ID)
+          <select id="i-app"><option>default</option><option>chat</option><option>hr</option><option>finance</option><option>dev</option><option>nl2sql</option><option>invoice</option><option>agent</option></select>
+        </label>
+        <label>user <input type="text" id="i-user" value="demo-user@worklabs-acme.de"></label>
+      </div>
+      <label>prompt <textarea id="i-prompt" rows="3"></textarea></label>
+      <label>system_prompt <textarea id="i-system" rows="2"></textarea></label>
+      <label>response <textarea id="i-response" rows="3" placeholder="empty = input check, filled = output check"></textarea></label>
+      <div class="actions">
+        <button id="i-build">Build request</button>
+        <button id="i-send" class="primary">Send to Prompt Security</button>
+      </div>
+      <div class="compare">
+        <div><h3>Request / cURL</h3><pre id="i-request">–</pre></div>
+        <div><h3>Response</h3><pre id="i-verdict">–</pre></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/static/portal.js"></script>
+</body>
+</html>

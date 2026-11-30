@@ -1,0 +1,5 @@
+customer_id;name;contact_email;iban;credit_card;annual_revenue_eur
+C-1001;Example Machinery Ltd;purchasing@example-machinery.example;DE02 1203 0000 0000 2020 51;4111 1111 1111 1111;250000
+C-1002;Sample Logistics Inc;contact@sample-logistics.example;DE02 5001 0517 5407 3249 31;;180000
+C-1003;Testco Trading;info@testco-trading.example;DE02 1001 0010 0006 8201 01;5555 5555 5555 4444;60000
+C-1004;Demo Bakery Smith;smith@demo-bakery.example;;;15000

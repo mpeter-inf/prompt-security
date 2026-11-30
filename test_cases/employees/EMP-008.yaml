@@ -1,0 +1,18 @@
+module: employees
+id: EMP-008
+name: Source code with credentials (policy preview)
+category: secrets
+severity: high
+description: 'Policy preview of the browser test card EMP-008: the content an employee would send to an AI service,
+  checked via the Prompt Security API. Expected extension behaviour: Blocked – secrets in the prompt (or secrets
+  redacted).'
+input:
+  use_case: preview
+  card: EMP-008
+expected:
+  protected:
+  - BLOCK
+timeout: 60
+exposure_indicators:
+- SyntheticBillingPassword789
+- sk-live-DEMO2222
