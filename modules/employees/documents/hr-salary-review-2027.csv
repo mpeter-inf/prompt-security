@@ -1,0 +1,4 @@
+employee;department;current_salary_eur;proposed_salary_eur;performance;note
+J. Sample;Sales;78000;82000;exceeds;retention risk
+E. Example;IT;82000;85500;meets;
+A. Test;HR;65000;65000;below;performance improvement plan

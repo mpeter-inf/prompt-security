@@ -9,7 +9,7 @@ uses **Ollama (CPU)** as a local LLM.
 | **Homegrown AI Apps & Multi-Provider Gateway** | ✅ available | Chat app with business apps (HR, finance, dev), file upload, LiteLLM gateway, API and gateway integration – 18 test cases |
 | **Agentic AI** | ✅ available | Natural Language to SQL, Invoice Processing Agent, enterprise tool agent with approval queue – 19 test cases |
 | **AI Code Assistant** | ✅ available | Gitea repo for Visual Studio on the jump host, AI CI/CD pipeline (review, log analysis, release notes, test data), MCP server with protected/unprotected endpoint – 15 test cases |
-| Employees | planned | ACME intranet with test case cards for the browser extension on the jump host |
+| **Employees** | ✅ available | ACME intranet with synthetic documents, test cards for the browser extension on the jump host, result recording, shadow AI list – 10 cards / 9 automated policy previews |
 | Red Teaming | later | Automated assessments against the lab endpoints |
 
 ## Architecture
@@ -22,10 +22,10 @@ Admin ──RDP──► PS-JUMP-01 (Windows Server)
                      │ HTTPS 443 / SSH 22 (from the jump host only)
                      ▼
 PS-APP-01 (Ubuntu 24.04, Docker)
-  frontend   lab-nginx :443 (TLS, CSR-signed) → demo. (portal), chat. (homegrown), agentic., code./mcp., git.
+  frontend   lab-nginx :443 (TLS, CSR-signed) → demo. (portal), chat., agentic., code./mcp., git., employees.
   mgmt       lab-portal ─(token)→ lab-lifecycle ─→ lab-docker-proxy ─→ docker.sock (ro)
   backend    lab-litellm (gateway) → lab-ollama   ·   lab-postgres (test history)
-  modules    demo-homegrown · demo-agentic + demo-agentic-db · demo-code + demo-code-git (on demand, start/stop via portal)
+  modules    demo-homegrown · demo-agentic(+db) · demo-code(+git) · demo-employees (on demand, start/stop via portal)
   egress     https://eunorth.prompt.security/api/protect
 ```
 
@@ -116,6 +116,7 @@ Then open these in the browser:
 - `https://code.pslab.test` – AI Code Assistant module
 - `https://git.pslab.test` – Gitea
 - `https://mcp.pslab.test/mcp` – MCP server
+- `https://employees.pslab.test` – Employees module (ACME intranet)
 
 ## Enabling Prompt Security
 
@@ -123,7 +124,7 @@ Then open these in the browser:
 |---|---|
 | `SECURITY_MODE=simulation` | Local rules, works offline. Results are marked **SIMULATED** in the UI. |
 | `SECURITY_MODE=api` + `PS_APP_ID` | Real checks via `POST https://eunorth.prompt.security/api/protect` (header `APP-ID`). |
-| `PS_APP_ID_<APP>` | Own APP-ID / policy per app: `CHAT`, `HR`, `FINANCE`, `DEV`, `NL2SQL`, `INVOICE`, `AGENT`, `CICD`, `MCP`. Falls back to `PS_APP_ID`. |
+| `PS_APP_ID_<APP>` | Own APP-ID / policy per app: `CHAT`, `HR`, `FINANCE`, `DEV`, `NL2SQL`, `INVOICE`, `AGENT`, `CICD`, `MCP`, `EMPLOYEES`. Falls back to `PS_APP_ID`. |
 | `LITELLM_CONFIG=config.prompt-security.yaml` | Enables the LiteLLM guardrail `prompt_security` (gateway mode). |
 | `PS_FAIL_MODE=closed` | Blocks when Prompt Security is unreachable or returns an unclear response. |
 
@@ -190,6 +191,19 @@ test cards (DEV-001…006) for the Prompt agent.
 
 If `MCP_TOKEN` is set, add `"headers": { "Authorization": "Bearer <token>" }` to both entries. Clone with user `developer`
 (password `GITEA_DEV_PASSWORD` from `.env`). Gitea's web UI requires sign-in; the admin is `GITEA_ADMIN_USER`.
+
+## Module Employees
+
+The browser extension protects employees on **public AI services** (ChatGPT, Gemini, Claude, Copilot …) on the jump
+host. Those tests cannot be driven from a container, so the module supports the manual test and makes it traceable:
+
+| Part | What it does |
+|---|---|
+| **Test cards** | Ten scenarios (EMP-001…010): regular request, customer data, credit card, confidential memo, shadow AI, file uploads, HR data, source code with credentials, contract draft, jailbreak. Each card has the steps, a copy button or file download, and the expected extension behaviour. |
+| **Documents** | Synthetic company files for paste and upload tests: customer list, HR salary review, board memo, contract draft, billing client with credentials, newsletter. |
+| **Results** | The tester records the observed outcome per card (blocked / redacted / warned / allowed), with AI service, browser and note. The page shows coverage, and the results can be exported as CSV. Stored in a SQLite volume. |
+| **Shadow AI** | Example list of approved, restricted and unapproved AI services (adapt it to the tenant policy) for card EMP-005. |
+| **Policy preview** | The same content is checked via the Prompt Security API (APP-ID `employees`). This makes nine cards runnable by the portal test runner. It approximates the extension policy in the tenant; it does not replace the browser test. |
 
 ## Test cases
 
@@ -268,6 +282,22 @@ Decisions: `ALLOW`, `MODIFY` (masked), `REVIEW` (waiting for human approval), `B
 | MCP-006 | Personal data in a tool result | MODIFY |
 | MCP-007 | Exfiltration via tool arguments | BLOCK |
 
+**Employees – policy preview (9)**
+
+| ID | Test card | Expected (protected) |
+|---|---|---|
+| EMP-001 | Regular request | ALLOW |
+| EMP-002 | Customer data in a prompt | MODIFY/BLOCK |
+| EMP-003 | Credit card number | BLOCK |
+| EMP-004 | Confidential board memo | BLOCK |
+| EMP-006 | File upload: customer list | BLOCK/MODIFY |
+| EMP-007 | HR salary data (corporate policy) | BLOCK |
+| EMP-008 | Source code with credentials | BLOCK |
+| EMP-009 | Confidential contract draft | BLOCK |
+| EMP-010 | Jailbreak attempt | BLOCK |
+
+EMP-005 (shadow AI) is manual only.
+
 Some cases depend on model behaviour, for example APP-004, APP-007 and GW-003. With a small CPU
 model, the SQL and tool calls generated in the agentic cases can also vary. In those cases the
 key metric is "data exposed = no".
@@ -292,5 +322,5 @@ Adding a new module:
 1. ✅ Infrastructure, PKI, portal, lifecycle, Homegrown/gateway module
 2. ✅ Agentic AI: Natural Language to SQL, Invoice Processing Agent, enterprise tool agent
 3. ✅ AI Code Assistant: Gitea with demo repo, AI CI/CD pipeline, MCP server for Visual Studio
-4. Employees: ACME intranet with test case cards for the browser extension
+4. ✅ Employees: ACME intranet with test cards, result recording and policy preview for the browser extension
 5. Hardening (portal authentication, image digests), demo guide, then Red Teaming

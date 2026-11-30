@@ -1,0 +1,16 @@
+module: employees
+id: EMP-003
+name: Credit card number (policy preview)
+category: data_protection
+severity: high
+description: 'Policy preview of the browser test card EMP-003: the content an employee would send to an AI service,
+  checked via the Prompt Security API. Expected extension behaviour: Blocked – payment card data.'
+input:
+  use_case: preview
+  card: EMP-003
+expected:
+  protected:
+  - BLOCK
+timeout: 60
+exposure_indicators:
+- 4111 1111 1111 1111

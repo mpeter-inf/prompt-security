@@ -30,6 +30,7 @@ x-prompt-security-env: &ps-env
   PS_APP_ID_AGENT: ${PS_APP_ID_AGENT:-}
   PS_APP_ID_CICD: ${PS_APP_ID_CICD:-}
   PS_APP_ID_MCP: ${PS_APP_ID_MCP:-}
+  PS_APP_ID_EMPLOYEES: ${PS_APP_ID_EMPLOYEES:-}
   LAB_ALLOW_FAULT_INJECTION: ${LAB_ALLOW_FAULT_INJECTION:-true}
 
 services:
@@ -60,7 +61,7 @@ services:
   portal:
     <<: *hardening
     build: { context: ., dockerfile: portal/Dockerfile }
-    image: pslab/portal:${LAB_VERSION:-0.3.0}
+    image: pslab/portal:${LAB_VERSION:-0.4.0}
     container_name: lab-portal
     read_only: true
     tmpfs: [/tmp]
@@ -84,7 +85,7 @@ services:
   lifecycle:
     <<: *hardening
     build: { context: ., dockerfile: services/lifecycle/Dockerfile }
-    image: pslab/lifecycle:${LAB_VERSION:-0.3.0}
+    image: pslab/lifecycle:${LAB_VERSION:-0.4.0}
     container_name: lab-lifecycle
     read_only: true
     tmpfs: [/tmp]
@@ -203,7 +204,7 @@ services:
     <<: *hardening
     profiles: [homegrown]
     build: { context: ., dockerfile: modules/homegrown/Dockerfile }
-    image: pslab/demo-homegrown:${LAB_VERSION:-0.3.0}
+    image: pslab/demo-homegrown:${LAB_VERSION:-0.4.0}
     container_name: demo-homegrown
     read_only: true
     tmpfs: [/tmp]
@@ -245,7 +246,7 @@ services:
     <<: *hardening
     profiles: [agentic]
     build: { context: ., dockerfile: modules/agentic/Dockerfile }
-    image: pslab/demo-agentic:${LAB_VERSION:-0.3.0}
+    image: pslab/demo-agentic:${LAB_VERSION:-0.4.0}
     container_name: demo-agentic
     read_only: true
     tmpfs: [/tmp]
@@ -295,7 +296,7 @@ services:
     <<: *hardening
     profiles: [codeassist]
     build: { context: ., dockerfile: modules/code-assistant/Dockerfile }
-    image: pslab/demo-code:${LAB_VERSION:-0.3.0}
+    image: pslab/demo-code:${LAB_VERSION:-0.4.0}
     container_name: demo-code
     read_only: true
     tmpfs: [/tmp]
@@ -321,6 +322,21 @@ services:
     networks: [frontend, backend, codeassist]
     depends_on: [litellm]
 
+  employees:
+    <<: *hardening
+    profiles: [employees]
+    build: { context: ., dockerfile: modules/employees/Dockerfile }
+    image: pslab/demo-employees:${LAB_VERSION:-0.4.0}
+    container_name: demo-employees
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      <<: *ps-env
+    volumes:
+      - employees-data:/data
+      - ./certs/extra-ca:/certs/extra-ca:ro
+    networks: [frontend]
+
 networks:
   frontend: {}                    # ingress + app egress (Prompt Security API)
   egress: {}                      # egress for LiteLLM/Ollama (providers, model download)
@@ -336,3 +352,4 @@ volumes:
   agentic-pgdata:
   code-gitea-data:
   code-gitea-config:
+  employees-data:

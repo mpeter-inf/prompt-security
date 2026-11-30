@@ -167,9 +167,9 @@ def test_catalog_loads_and_is_consistent():
     from app.runner import load_cases
 
     cases = load_cases(ROOT / "test_cases")
-    assert len(cases) >= 52
+    assert len(cases) >= 61
     for c in cases.values():
-        assert c.module in {"homegrown", "agentic", "code-assistant"}
+        assert c.module in {"homegrown", "agentic", "code-assistant", "employees"}
         assert c.expected.get("protected"), c.id
         assert set(c.modes) <= {"protected", "unprotected"}
 

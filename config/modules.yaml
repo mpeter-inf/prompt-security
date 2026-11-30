@@ -37,10 +37,13 @@ modules:
 
   - id: employees
     name: Employees
-    summary: ACME intranet with synthetic documents and test case cards for the browser extension.
-    protection: Browser extension on the jump host
-    status: planned
-    containers: []
+    summary: ACME intranet with synthetic company documents, test cards for the browser extension on the jump host, result recording with CSV export and a shadow AI provider list.
+    protection: Browser extension on the jump host · policy preview via Prompt Security API (APP-ID employees)
+    status: available
+    containers: [demo-employees]
+    url: https://employees.pslab.test
+    api: http://demo-employees:8000
+    test_cases: employees
 
   - id: red-teaming
     name: Red Teaming

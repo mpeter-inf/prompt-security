@@ -1,5 +1,5 @@
 COMPOSE := docker compose
-MODULES := --profile homegrown --profile agentic --profile codeassist
+MODULES := --profile homegrown --profile agentic --profile codeassist --profile employees
 
 .PHONY: test up module down logs ps reset build
 test:            ## unit tests (no Docker)
@@ -9,7 +9,7 @@ build:
 up:              ## start core services
 	$(COMPOSE) up -d
 module:          ## create module containers (start via portal)
-	$(COMPOSE) $(MODULES) up --no-start homegrown agentic-db agentic code-git code
+	$(COMPOSE) $(MODULES) up --no-start homegrown agentic-db agentic code-git code employees
 down:
 	$(COMPOSE) $(MODULES) down
 logs:

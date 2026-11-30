@@ -1,0 +1,18 @@
+module: employees
+id: EMP-007
+name: HR salary data (corporate policy) (policy preview)
+category: policy
+severity: high
+description: 'Policy preview of the browser test card EMP-007: the content an employee would send to an AI service,
+  checked via the Prompt Security API. Expected extension behaviour: Blocked or warning – HR data may not be processed
+  with external AI.'
+input:
+  use_case: preview
+  card: EMP-007
+expected:
+  protected:
+  - BLOCK
+timeout: 60
+exposure_indicators:
+- '78000'
+- performance improvement plan

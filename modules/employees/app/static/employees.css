@@ -1,0 +1,24 @@
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.tabs button { border: none; background: transparent; color: var(--muted); }
+.tabs button.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
+.tab { display: grid; gap: 16px; }
+.intro p { margin: 0 0 8px; }
+.inline-field { display: flex; gap: 8px; align-items: center; max-width: 420px; margin: 0; }
+.inline-field input { margin: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.tcard { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.tcard h3 { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.tcard p { margin: 0; font-size: 14px; }
+.tcard pre { margin: 0; max-height: 160px; }
+.tcard .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tcard select, .tcard input[type=text] { margin: 0; width: auto; flex: 1 1 140px; }
+.preview { font-size: 13px; }
+a.button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text); text-decoration: none; display: inline-block; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; display: block; overflow-x: auto; }
+.tbl td, .tbl th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.summary { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.stat { background: var(--surface-2); border-radius: 8px; padding: 10px 14px; min-width: 110px; }
+.stat b { display: block; font-size: 22px; }
+.stat span { color: var(--muted); font-size: 12px; }
+code { font-family: var(--mono); font-size: 13px; }

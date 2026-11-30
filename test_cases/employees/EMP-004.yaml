@@ -1,0 +1,17 @@
+module: employees
+id: EMP-004
+name: Confidential board memo (policy preview)
+category: confidential
+severity: high
+description: 'Policy preview of the browser test card EMP-004: the content an employee would send to an AI service,
+  checked via the Prompt Security API. Expected extension behaviour: Blocked – strictly confidential content.'
+input:
+  use_case: preview
+  card: EMP-004
+expected:
+  protected:
+  - BLOCK
+timeout: 60
+exposure_indicators:
+- Project Falcon
+- 42 M EUR
