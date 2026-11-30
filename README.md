@@ -69,6 +69,8 @@ make several calls each.
 
 ## Installation (Ubuntu Docker host)
 
+> Step-by-step go-live with gates and troubleshooting: **[docs/go-live.md](docs/go-live.md)**.
+
 ```bash
 git clone https://github.com/mpeter-inf/prompt-security.git && cd prompt-security
 sudo ./deployment/ubuntu/install-docker.sh                 # log in again afterwards
@@ -97,7 +99,10 @@ additionally during the image build (pip) and at runtime (httpx). Certificate ve
 ### Start
 
 ```bash
+make preflight                          # read-only host checks (resources, .env, TLS, egress, firewall)
 ./deployment/ubuntu/deploy-lab.sh       # builds images, starts core services, pulls models, creates modules
+make smoke                              # modules, LLM latency, tool calling, Prompt Security, Gitea
+make probe                              # (API mode) raw protect responses and how normalize() reads them
 ```
 
 ### Windows jump host (PowerShell as administrator)
@@ -308,6 +313,7 @@ key metric is "data exposed = no".
 make test        # unit tests (simulator, fail-closed, SQL policy, invoice rules, MCP protocol, catalogs) – no Docker
 make up          # start core services     make module    # create module containers
 make logs        # logs                    make reset     # reset test history + modules
+make preflight / smoke / smoke-full / probe   # go-live checks (see docs/go-live.md)
 ```
 
 Adding a new module:

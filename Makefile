@@ -1,7 +1,7 @@
 COMPOSE := docker compose
 MODULES := --profile homegrown --profile agentic --profile codeassist --profile employees
 
-.PHONY: test up module down logs ps reset build
+.PHONY: test up module down logs ps reset build preflight probe smoke smoke-full
 test:            ## unit tests (no Docker)
 	python3 -m pytest -q tests
 build:
@@ -18,3 +18,13 @@ ps:
 	$(COMPOSE) $(MODULES) ps
 reset:
 	./deployment/ubuntu/reset-lab.sh
+
+RUN_IN_PORTAL := $(COMPOSE) run --rm --no-deps -v ./scripts:/scripts:ro --entrypoint /usr/local/bin/ca-entrypoint.sh portal python
+preflight:       ## pre-deployment checks of the host (read-only)
+	./scripts/preflight.sh
+probe:           ## probe the Prompt Security API and show how responses are interpreted
+	$(RUN_IN_PORTAL) /scripts/ps_probe.py --raw
+smoke:           ## post-deployment smoke test (modules, LLM, tool calling, Prompt Security, Gitea)
+	$(RUN_IN_PORTAL) /scripts/smoke_test.py
+smoke-full:      ## smoke test + all test catalogs
+	$(RUN_IN_PORTAL) /scripts/smoke_test.py --catalog

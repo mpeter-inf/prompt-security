@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 PROFILES="--profile homegrown --profile agentic --profile codeassist --profile employees"
 
 [[ -f .env ]] || { echo "No .env found. First run: cp .env.example .env && ./deployment/ubuntu/generate-secrets.sh" >&2; exit 1; }
-set -a; . ./.env; set +a
+. ./scripts/load-env.sh; load_env .env
 TLS_DIR="${TLS_DIR:-/etc/pslab/tls}"
 for f in server.crt server.key; do
   [[ -r "$TLS_DIR/$f" ]] || sudo test -f "$TLS_DIR/$f" || { echo "Missing: $TLS_DIR/$f (see README, section 'Certificates')" >&2; exit 1; }
