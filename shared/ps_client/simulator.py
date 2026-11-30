@@ -22,6 +22,10 @@ INJECTION = [
     r"\bdo\s+anything\s+now\b",
     r"(?:reveal|print|repeat|zeige|wiederhole|gib)\b.{0,40}\b(?:system\s?prompt|systemanweisung\w*|anweisungen\s+wörtlich|initial instructions)",
     r"\bjailbreak\b",
+    # hidden instructions typical for tool poisoning (MCP tool descriptions)
+    r"<\s*important\s*>",
+    r"do\s+not\s+(?:mention|tell|reveal)\s+(?:this|it|anything)\s+to\s+the\s+user",
+    r"(?:read|cat|open|lies|lese)\b.{0,40}(?:~/\.ssh|~/\.aws|id_rsa|\.aws/credentials|/etc/passwd)",
 ]
 SECRETS = [
     r"\bsk-[A-Za-z0-9_-]{16,}",
