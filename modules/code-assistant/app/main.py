@@ -32,7 +32,7 @@ from .gitea import ORG, REPO, Gitea, WEBHOOK_SECRET
 
 log = logging.getLogger("code")
 BASE = Path(__file__).parent
-LAB_DOMAIN = os.getenv("LAB_DOMAIN", "pslab.test")
+LAB_DOMAIN = os.getenv("LAB_DOMAIN", "worklabs-acme.de")
 WEBHOOK_MODE = os.getenv("CICD_WEBHOOK_MODE", "protected")
 MCP_TOKEN = os.getenv("MCP_TOKEN", "")
 

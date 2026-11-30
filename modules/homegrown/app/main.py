@@ -78,7 +78,7 @@ class RunRequest(BaseModel):
     model: str | None = None
     mode: Literal["protected", "unprotected"] = "protected"
     integration: Literal["api", "gateway"] = "api"
-    user: str | None = "demo-user@pslab.test"
+    user: str | None = "demo-user@worklabs-acme.de"
     fault: str | None = None
 
 

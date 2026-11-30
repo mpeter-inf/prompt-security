@@ -29,4 +29,4 @@ kill "$LOGPID" 2>/dev/null || true
 [[ "$(docker inspect -f '{{.State.ExitCode}}' lab-ollama-init)" == "0" ]] || { echo "Model download failed" >&2; exit 1; }
 docker compose ps
 echo
-echo "Portal: https://demo.${LAB_DOMAIN:-pslab.test}  (from the Windows jump host)"
+echo "Portal: https://demo.${LAB_DOMAIN:-worklabs-acme.de}  (from the Windows jump host)"

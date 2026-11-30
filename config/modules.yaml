@@ -2,6 +2,7 @@
 # - Portal: shows modules, test cases and links.
 # - Lifecycle service: may start/stop EXCLUSIVELY the containers listed here for modules
 #   with status "available" (allowlist).
+# - url: {domain} is replaced with LAB_DOMAIN from .env.
 modules:
   - id: homegrown
     name: Homegrown AI Apps & Multi-Provider Gateway
@@ -9,7 +10,7 @@ modules:
     protection: Prompt Security API (/api/protect) and LiteLLM guardrail – in the container
     status: available
     containers: [demo-homegrown]
-    url: https://chat.pslab.test
+    url: https://chat.{domain}
     api: http://demo-homegrown:8000
     test_cases: homegrown
 
@@ -19,7 +20,7 @@ modules:
     protection: Prompt Security at every agent step (task, tool arguments, tool results, answer) + tool/SQL policies – in the container
     status: available
     containers: [demo-agentic-db, demo-agentic]   # start order
-    url: https://agentic.pslab.test
+    url: https://agentic.{domain}
     api: http://demo-agentic:8000
     test_cases: agentic
     reset_before_tests: true
@@ -30,7 +31,7 @@ modules:
     protection: Prompt agent + PAC on the jump host (developer) · Prompt Security API in the pipeline and the MCP server (container)
     status: available
     containers: [demo-code-git, demo-code]   # start order
-    url: https://code.pslab.test
+    url: https://code.{domain}
     api: http://demo-code:8000
     test_cases: code-assistant
     reset_before_tests: true
@@ -41,7 +42,7 @@ modules:
     protection: Browser extension on the jump host · policy preview via Prompt Security API (APP-ID employees)
     status: available
     containers: [demo-employees]
-    url: https://employees.pslab.test
+    url: https://employees.{domain}
     api: http://demo-employees:8000
     test_cases: employees
 

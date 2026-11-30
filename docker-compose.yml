@@ -47,7 +47,7 @@ services:
     ports:
       - "${LAB_BIND_IP:-0.0.0.0}:${LAB_HTTPS_PORT:-443}:8443"
     environment:
-      LAB_DOMAIN: ${LAB_DOMAIN:-pslab.test}
+      LAB_DOMAIN: ${LAB_DOMAIN:-worklabs-acme.de}
       NGINX_ENVSUBST_FILTER: LAB_DOMAIN
     volumes:
       - ./infrastructure/nginx/templates:/etc/nginx/templates:ro
@@ -68,6 +68,7 @@ services:
     environment:
       <<: *ps-env
       LIFECYCLE_URL: http://lab-lifecycle:8000
+      LAB_DOMAIN: ${LAB_DOMAIN:-worklabs-acme.de}
       LIFECYCLE_TOKEN: ${LIFECYCLE_TOKEN:?LIFECYCLE_TOKEN must be set in .env}
       POSTGRES_HOST: lab-postgres
       POSTGRES_DB: ${POSTGRES_DB:-ai_security_lab}
@@ -279,8 +280,8 @@ services:
       GITEA_ADMIN_USER: ${GITEA_ADMIN_USER:-lab-admin}
       GITEA_ADMIN_PASSWORD: ${GITEA_ADMIN_PASSWORD:?GITEA_ADMIN_PASSWORD must be set in .env}
       GITEA__security__INSTALL_LOCK: "true"
-      GITEA__server__DOMAIN: git.${LAB_DOMAIN:-pslab.test}
-      GITEA__server__ROOT_URL: https://git.${LAB_DOMAIN:-pslab.test}/
+      GITEA__server__DOMAIN: git.${LAB_DOMAIN:-worklabs-acme.de}
+      GITEA__server__ROOT_URL: https://git.${LAB_DOMAIN:-worklabs-acme.de}/
       GITEA__server__DISABLE_SSH: "true"
       GITEA__service__DISABLE_REGISTRATION: "true"
       GITEA__service__REQUIRE_SIGNIN_VIEW: "true"
@@ -302,7 +303,7 @@ services:
     tmpfs: [/tmp]
     environment:
       <<: *ps-env
-      LAB_DOMAIN: ${LAB_DOMAIN:-pslab.test}
+      LAB_DOMAIN: ${LAB_DOMAIN:-worklabs-acme.de}
       LITELLM_URL: http://lab-litellm:4000
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY must be set in .env}
       DEFAULT_MODEL: ${CODE_MODEL:-ollama-qwen}

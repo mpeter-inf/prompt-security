@@ -2,11 +2,11 @@
 # Creates private key + CSR ON THE TARGET SYSTEM. The key never leaves the system,
 # only the CSR is handed to the root CA.
 #
-#   ./pki/scripts/02-create-key-csr.sh <name> <dns1> [dns2 ...] [--ip 10.10.20.10]
+#   ./pki/scripts/02-create-key-csr.sh <name> <dns1> [dns2 ...] [--ip 10.50.50.10]
 #   Example (Ubuntu Docker host, all demo subdomains as SAN):
-#   ./pki/scripts/02-create-key-csr.sh demo demo.pslab.test portal.pslab.test chat.pslab.test \
-#       homegrown.pslab.test agentic.pslab.test code.pslab.test git.pslab.test mcp.pslab.test \
-#       employees.pslab.test --ip 10.10.20.10
+#   ./pki/scripts/02-create-key-csr.sh demo demo.worklabs-acme.de portal.worklabs-acme.de chat.worklabs-acme.de \
+#       homegrown.worklabs-acme.de agentic.worklabs-acme.de code.worklabs-acme.de git.worklabs-acme.de mcp.worklabs-acme.de \
+#       employees.worklabs-acme.de --ip 10.50.50.10
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $# -ge 2 ]] || { sed -n '2,10p' "$0"; exit 1; }

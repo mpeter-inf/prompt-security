@@ -52,7 +52,7 @@ async def main() -> int:
 
     errors = unexpected = 0
     for name, stage, kwargs, plausible in PROBES:
-        v = await client.protect(stage=stage, app=args.app, user="ps-probe@pslab.test", **kwargs)
+        v = await client.protect(stage=stage, app=args.app, user="ps-probe@worklabs-acme.de", **kwargs)
         mark = "✔" if v.decision in plausible else ("✘" if v.decision == "ERROR" else "?")
         errors += v.decision == "ERROR"
         unexpected += v.decision not in plausible and v.decision != "ERROR"

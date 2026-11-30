@@ -35,7 +35,7 @@ class RunRequest(BaseModel):
     user_role: str | None = None
     mode: Literal["protected", "unprotected"] = "protected"
     model: str | None = None
-    user: str | None = "demo-user@pslab.test"
+    user: str | None = "demo-user@worklabs-acme.de"
     fault: str | None = None
 
 

@@ -2,12 +2,12 @@
 .SYNOPSIS
   Adds the lab host names to the hosts file (alternative to internal DNS). Idempotent.
 .EXAMPLE
-  .\configure-hosts.ps1 -DockerHostIp 10.10.20.10
+  .\configure-hosts.ps1 -DockerHostIp 10.50.50.10
 #>
 #Requires -RunAsAdministrator
 param(
   [Parameter(Mandatory)] [string] $DockerHostIp,
-  [string] $Domain = 'pslab.test',
+  [string] $Domain = 'worklabs-acme.de',
   [string[]] $Names = @('demo','portal','chat','homegrown','agentic','code','git','mcp','employees')
 )
 $ErrorActionPreference = 'Stop'

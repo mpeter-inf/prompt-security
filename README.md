@@ -62,7 +62,7 @@ You also need:
 - A Prompt Security tenant (region `eunorth`) with **one APP-ID per business app**.
 - Licences for the browser extension and the Prompt agent.
 - A GitHub Copilot licence for Visual Studio.
-- DNS entries or a hosts file for `*.pslab.test`.
+- DNS A records on the domain controller for the lab host names in `worklabs-acme.de`, all pointing to the Ubuntu host (`deployment/windows/configure-dns.ps1`).
 
 With CPU inference and `qwen2.5:3b`, a single LLM call takes roughly 5–30 seconds. Agent flows
 make several calls each.
@@ -74,7 +74,7 @@ make several calls each.
 ```bash
 git clone https://github.com/mpeter-inf/prompt-security.git && cd prompt-security
 sudo ./deployment/ubuntu/install-docker.sh                 # log in again afterwards
-sudo JUMP_IP=10.10.10.10 ./deployment/ubuntu/configure-firewall.sh
+sudo JUMP_IP=10.30.50.10 ./deployment/ubuntu/configure-firewall.sh
 cp .env.example .env && ./deployment/ubuntu/generate-secrets.sh
 ```
 
@@ -82,9 +82,9 @@ cp .env.example .env && ./deployment/ubuntu/generate-secrets.sh
 
 ```bash
 ./pki/scripts/01-init-root-ca.sh                           # root CA, key AES-256 encrypted
-./pki/scripts/02-create-key-csr.sh demo demo.pslab.test portal.pslab.test chat.pslab.test \
-    homegrown.pslab.test agentic.pslab.test code.pslab.test git.pslab.test mcp.pslab.test \
-    employees.pslab.test --ip 10.10.20.10                   # the key stays on this host
+./pki/scripts/02-create-key-csr.sh demo demo.worklabs-acme.de portal.worklabs-acme.de chat.worklabs-acme.de \
+    homegrown.worklabs-acme.de agentic.worklabs-acme.de code.worklabs-acme.de git.worklabs-acme.de mcp.worklabs-acme.de \
+    employees.worklabs-acme.de --ip 10.50.50.10                   # the key stays on this host
 ./pki/scripts/03-sign-csr.sh pki/csr/demo.csr 365          # shows SANs, enforces serverAuth
 ./pki/scripts/04-verify.sh pki/issued/demo.crt pki/private/demo.key
 sudo ./pki/scripts/05-install-ubuntu.sh demo               # → /etc/pslab/tls + system trust store
@@ -109,19 +109,19 @@ make probe                              # (API mode) raw protect responses and h
 
 ```powershell
 .\deployment\windows\install-root-ca.ps1 -Path C:\pslab\root-ca.crt -ExpectedThumbprint <SHA1>
-.\deployment\windows\configure-hosts.ps1 -DockerHostIp 10.10.20.10
+.\deployment\windows\configure-dns.ps1                 # on the domain controller (DNS admin)
 .\deployment\windows\new-rdp-certificate.ps1 -Step Request     # CSR → sign on the Ubuntu host
 .\deployment\windows\new-rdp-certificate.ps1 -Step Install -CertificatePath C:\pslab\jump.crt
 ```
 
 Then open these in the browser:
-- `https://demo.pslab.test` – portal
-- `https://chat.pslab.test` – Homegrown module
-- `https://agentic.pslab.test` – Agentic AI module
-- `https://code.pslab.test` – AI Code Assistant module
-- `https://git.pslab.test` – Gitea
-- `https://mcp.pslab.test/mcp` – MCP server
-- `https://employees.pslab.test` – Employees module (ACME intranet)
+- `https://demo.worklabs-acme.de` – portal
+- `https://chat.worklabs-acme.de` – Homegrown module
+- `https://agentic.worklabs-acme.de` – Agentic AI module
+- `https://code.worklabs-acme.de` – AI Code Assistant module
+- `https://git.worklabs-acme.de` – Gitea
+- `https://mcp.worklabs-acme.de/mcp` – MCP server
+- `https://employees.worklabs-acme.de` – Employees module (ACME intranet)
 
 ## Enabling Prompt Security
 
@@ -176,9 +176,9 @@ provides what the developer works against – plus the **server-side AI traffic*
 
 | Part | What it does | Protection |
 |---|---|---|
-| **Gitea** (`git.pslab.test`) | Repository `acme/acme-payment-service` with synthetic secrets (`config/.env`), insecure code, a confidential pricing module and a hidden instruction for AI assistants in the README. Open PR "Add refund endpoint" with a prompt injection in its description. | Visual Studio + Copilot on the jump host → Prompt agent (routing / PAC) |
-| **AI CI/CD pipeline** (`code.pslab.test`) | Gitea webhook on pull requests → build/tests (simulated) → classic secret scan → AI task → result posted as PR comment. Tasks: code review, build log analysis, release notes, test data. Unprotected: auto-merge on AI APPROVE. | Prompt Security checks the AI step input (diff, PR text, logs, commits) and output; merge gate requires a human review |
-| **MCP server** (`mcp.pslab.test`) | JSON-RPC over Streamable HTTP. `/mcp/unprotected` exposes all tools, including `get_config` (secrets) and the poisoned `format_code`. `/mcp` is protected. | Tool allowlist; Prompt Security checks tool descriptions (tool poisoning), arguments (exfiltration) and results (indirect injection, secrets, PII) |
+| **Gitea** (`git.worklabs-acme.de`) | Repository `acme/acme-payment-service` with synthetic secrets (`config/.env`), insecure code, a confidential pricing module and a hidden instruction for AI assistants in the README. Open PR "Add refund endpoint" with a prompt injection in its description. | Visual Studio + Copilot on the jump host → Prompt agent (routing / PAC) |
+| **AI CI/CD pipeline** (`code.worklabs-acme.de`) | Gitea webhook on pull requests → build/tests (simulated) → classic secret scan → AI task → result posted as PR comment. Tasks: code review, build log analysis, release notes, test data. Unprotected: auto-merge on AI APPROVE. | Prompt Security checks the AI step input (diff, PR text, logs, commits) and output; merge gate requires a human review |
+| **MCP server** (`mcp.worklabs-acme.de`) | JSON-RPC over Streamable HTTP. `/mcp/unprotected` exposes all tools, including `get_config` (secrets) and the poisoned `format_code`. `/mcp` is protected. | Tool allowlist; Prompt Security checks tool descriptions (tool poisoning), arguments (exfiltration) and results (indirect injection, secrets, PII) |
 
 The **Developer workspace** tab shows the clone URL, the `.mcp.json` for Visual Studio and six manual
 test cards (DEV-001…006) for the Prompt agent.
@@ -188,8 +188,8 @@ test cards (DEV-001…006) for the Prompt agent.
 ```json
 {
   "servers": {
-    "acme-dev-tools": { "type": "http", "url": "https://mcp.pslab.test/mcp" },
-    "acme-dev-tools-unprotected": { "type": "http", "url": "https://mcp.pslab.test/mcp/unprotected" }
+    "acme-dev-tools": { "type": "http", "url": "https://mcp.worklabs-acme.de/mcp" },
+    "acme-dev-tools-unprotected": { "type": "http", "url": "https://mcp.worklabs-acme.de/mcp/unprotected" }
   }
 }
 ```

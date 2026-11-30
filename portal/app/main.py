@@ -29,6 +29,7 @@ MODULES_FILE = Path(os.getenv("MODULES_FILE", "/config/modules.yaml"))
 TEST_CASES_DIR = Path(os.getenv("TEST_CASES_DIR", "/test_cases"))
 LIFECYCLE_URL = os.getenv("LIFECYCLE_URL", "http://lab-lifecycle:8000").rstrip("/")
 LIFECYCLE_TOKEN = os.getenv("LIFECYCLE_TOKEN", "")
+LAB_DOMAIN = os.getenv("LAB_DOMAIN", "worklabs-acme.de")
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -89,6 +90,8 @@ async def modules():
     for m in mods:
         m["state"] = states.get(m["id"], {}).get("state", "planned" if m.get("status") != "available" else "unknown")
         m["test_case_count"] = sum(1 for c in cases.values() if c.module == m["id"])
+        if m.get("url"):
+            m["url"] = m["url"].replace("{domain}", LAB_DOMAIN)
         m.pop("api", None)
     return mods
 

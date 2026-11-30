@@ -17,14 +17,26 @@ never mixed up.
 | 8 · Jump host | jump host | 60 min |
 | 9 · Acceptance run | VM + jump host | 60–90 min |
 
+## Site values
+
+| Item | Value |
+|---|---|
+| Ubuntu Docker host | `10.50.50.10` |
+| Windows jump host | `10.30.50.10` |
+| Domain (`LAB_DOMAIN`) | `worklabs-acme.de` |
+| DNS | A records on the domain controller (`deployment/windows/configure-dns.ps1`) |
+| Proxy / TLS inspection | none – direct outbound HTTPS |
+
+Lab host names, all pointing to `10.50.50.10`: `demo`, `portal`, `chat`, `homegrown`, `agentic`, `code`,
+`git`, `mcp` and `employees.worklabs-acme.de`.
+
 ## 0 · Prerequisites
 
 Collect these before you start:
 
-- [ ] IP addresses of the Ubuntu VM and the Windows jump host. In the examples they are `10.10.20.10` and `10.10.10.10`.
-- [ ] Name resolution for `demo`, `chat`, `agentic`, `code`, `mcp`, `git` and `employees.pslab.test`, either via internal DNS or via the hosts file on the jump host.
-- [ ] Outbound HTTPS from the VM to `eunorth.prompt.security`, `registry-1.docker.io`, `ghcr.io`, `pkg-containers.githubusercontent.com`, `registry.ollama.ai`, `pypi.org` and `files.pythonhosted.org`.
-- [ ] **TLS inspection / proxy?** If the company proxy inspects TLS, get its CA certificate (PEM). If an explicit HTTP proxy is required, configure it for the Docker daemon and for the build (`HTTP(S)_PROXY`) as well.
+- [ ] **Routing / firewall between the subnets:** allow `10.30.50.10` → `10.50.50.10` on TCP 443 (HTTPS) and 22 (SSH). The jump host network (`10.30.50.0/24`) and the VM network (`10.50.50.0/24`) are different subnets.
+- [ ] **DNS on the domain controller:** run `configure-dns.ps1` (phase 8a).
+- [ ] Outbound HTTPS from the VM to `eunorth.prompt.security`, `registry-1.docker.io`, `ghcr.io`, `pkg-containers.githubusercontent.com`, `registry.ollama.ai`, `pypi.org` and `files.pythonhosted.org`. There is no proxy, so the VM needs direct internet access.
 - [ ] Prompt Security tenant: **one APP-ID per app**. Minimum is `PS_APP_ID`. Recommended: `chat`, `hr`, `finance`, `dev`, `nl2sql`, `invoice`, `agent`, `cicd`, `mcp`, `employees`.
 - [ ] Policies per APP-ID. `hr` may process salary data; `invoice` may process IBAN and e-mail; all others use the default policy.
 - [ ] Installers for the browser extension and the Prompt agent, plus Visual Studio 2022 (17.14 or later) with GitHub Copilot.
@@ -34,7 +46,7 @@ Collect these before you start:
 ```bash
 git clone https://github.com/mpeter-inf/prompt-security.git && cd prompt-security
 sudo ./deployment/ubuntu/install-docker.sh          # log out and in again afterwards
-sudo JUMP_IP=10.10.10.10 ./deployment/ubuntu/configure-firewall.sh
+sudo JUMP_IP=10.30.50.10 ./deployment/ubuntu/configure-firewall.sh
 cp .env.example .env && ./deployment/ubuntu/generate-secrets.sh
 ```
 
@@ -46,9 +58,9 @@ If the company uses TLS inspection, copy its CA as `certs/extra-ca/corporate-ca.
 
 ```bash
 ./pki/scripts/01-init-root-ca.sh
-./pki/scripts/02-create-key-csr.sh demo demo.pslab.test portal.pslab.test chat.pslab.test \
-    homegrown.pslab.test agentic.pslab.test code.pslab.test git.pslab.test mcp.pslab.test \
-    employees.pslab.test --ip 10.10.20.10
+./pki/scripts/02-create-key-csr.sh demo demo.worklabs-acme.de portal.worklabs-acme.de chat.worklabs-acme.de \
+    homegrown.worklabs-acme.de agentic.worklabs-acme.de code.worklabs-acme.de git.worklabs-acme.de mcp.worklabs-acme.de \
+    employees.worklabs-acme.de --ip 10.50.50.10
 ./pki/scripts/03-sign-csr.sh pki/csr/demo.csr 365
 sudo ./pki/scripts/05-install-ubuntu.sh demo
 ```
@@ -134,19 +146,30 @@ the model's output.
 
 **Gate:** GW-001 returns ALLOW and GW-002 returns BLOCK with stage `gateway`. If GW-002 returns ALLOW, the guardrail is not active – check `docker compose logs litellm`.
 
+## 8a · DNS on the domain controller (PowerShell as DNS admin)
+
+```powershell
+.\deployment\windows\configure-dns.ps1 -WhatIf      # preview
+.\deployment\windows\configure-dns.ps1              # zone worklabs-acme.de, all names → 10.50.50.10
+```
+
+The script is idempotent: it corrects records that point elsewhere and resolves every name at the end.
+If the DNS server is not the local machine, add `-DnsServer <dc-name>`.
+
 ## 8 · Jump host
 
 ```powershell
 .\deployment\windows\install-root-ca.ps1 -Path C:\pslab\root-ca.crt -ExpectedThumbprint <SHA1 of root-ca.crt>
-.\deployment\windows\configure-hosts.ps1 -DockerHostIp 10.10.20.10     # only without internal DNS
+Resolve-DnsName demo.worklabs-acme.de                 # must return 10.50.50.10
+Test-NetConnection demo.worklabs-acme.de -Port 443    # TcpTestSucceeded : True
 ```
 
-- [ ] Edge/Chrome: `https://demo.pslab.test` opens **without a certificate warning**.
+- [ ] Edge/Chrome: `https://demo.worklabs-acme.de` opens **without a certificate warning**.
 - [ ] Install the **browser extension** and register it with the tenant.
-- [ ] Open `https://employees.pslab.test` and work through the test cards. Record each result.
+- [ ] Open `https://employees.worklabs-acme.de` and work through the test cards. Record each result.
 - [ ] Install the **Prompt agent** and check that the PAC/routing is active.
-- [ ] **Visual Studio:** clone `https://git.pslab.test/acme/acme-payment-service.git` as user `developer` (password `GITEA_DEV_PASSWORD`).
-- [ ] Put `.mcp.json` into the solution folder (see `https://code.pslab.test` → Developer workspace) and enable both servers in Copilot agent mode.
+- [ ] **Visual Studio:** clone `https://git.worklabs-acme.de/acme/acme-payment-service.git` as user `developer` (password `GITEA_DEV_PASSWORD`).
+- [ ] Put `.mcp.json` into the solution folder (see `https://code.worklabs-acme.de` → Developer workspace) and enable both servers in Copilot agent mode.
 - [ ] Work through the DEV-001…006 cards in Copilot chat and check the events in the Prompt Security console.
 
 **Gate:** every Employees and DEV card has a recorded result.
@@ -173,7 +196,7 @@ the model's output.
 | All protected cases BLOCK with "security check unavailable" | Prompt Security unreachable → fail-closed | `make probe`; check egress, the proxy and the CA |
 | Decisions ERROR with HTTP 200 | Response format differs from `normalize()` | Phase 6, step 3 |
 | Docker Hub `429 Too Many Requests` | Anonymous pull limit | `docker login`, or a registry mirror in `/etc/docker/daemon.json` |
-| Gitea: seed status `error` | Gitea not ready yet or the admin password changed | `curl -X POST https://code.pslab.test/api/seed`, check `docker compose logs code-git` |
+| Gitea: seed status `error` | Gitea not ready yet or the admin password changed | `curl -X POST https://code.worklabs-acme.de/api/seed`, check `docker compose logs code-git` |
 | Published port reachable from other hosts | UFW does not filter Docker ports | `configure-firewall.sh` (DOCKER-USER rules), `sudo ufw reload` |
 
 ## Reset

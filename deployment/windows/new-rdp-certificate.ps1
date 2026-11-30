@@ -12,8 +12,8 @@
 #Requires -RunAsAdministrator
 param(
   [Parameter(Mandatory)] [ValidateSet('Request','Install')] [string] $Step,
-  [string] $HostName = 'jump.pslab.test',
-  [string] $IpAddress = '10.10.10.10',
+  [string] $HostName = 'jump.worklabs-acme.de',
+  [string] $IpAddress = '10.30.50.10',
   [string] $WorkDir = 'C:\pslab',
   [string] $CertificatePath
 )

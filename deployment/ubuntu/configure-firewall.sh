@@ -3,8 +3,8 @@
 #  * SSH (22) and HTTPS (443) only from the Windows jump host (or admin network)
 #  * Ports published by Docker are NOT filtered by UFW → additional rules in DOCKER-USER
 #
-#   sudo JUMP_IP=10.10.10.10 ./deployment/ubuntu/configure-firewall.sh
-#   sudo JUMP_IP=10.10.10.10 ADMIN_NET=10.10.5.0/24 ./deployment/ubuntu/configure-firewall.sh
+#   sudo JUMP_IP=10.30.50.10 ./deployment/ubuntu/configure-firewall.sh
+#   sudo JUMP_IP=10.30.50.10 ADMIN_NET=10.10.5.0/24 ./deployment/ubuntu/configure-firewall.sh
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo "Please run with sudo." >&2; exit 1; }
 JUMP_IP="${JUMP_IP:?set JUMP_IP (IP of the Windows jump host)}"
