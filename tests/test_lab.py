@@ -260,3 +260,13 @@ def test_gateway_fault_injection_uses_api_path(homegrown, monkeypatch):
     hg, calls = _gateway(homegrown, monkeypatch, {"ok": True, "status": 200, "text": "Okay.", "latency_ms": 1, "model": "m"})
     r = asyncio.run(hg.run(hg.RunRequest(prompt="hello", mode="protected", integration="gateway", fault="ps_unreachable")))
     assert r["decision"] == BLOCK and not calls
+
+
+def test_gateway_rewrite_rejected_500_is_block_without_forwarding(homegrown, monkeypatch):
+    msg = ("Guardrail 'ps-input' rewrote the request in a way this endpoint cannot apply, "
+           "so the request was rejected rather than sent unrewritten")
+    hg, _ = _gateway(homegrown, monkeypatch, {"ok": False, "status": 500, "latency_ms": 1, "model": "m",
+                                              "error": {"error": {"message": msg, "code": "500"}}})
+    r = asyncio.run(hg.run(hg.RunRequest(prompt="IBAN DE02 1203 0000 0000 2020 51", mode="protected", integration="gateway")))
+    assert r["decision"] == BLOCK and r["forwarded_prompt"] is None and "DE02" not in r["final_text"]
+    assert any("sanitize" in n for n in r["notes"])

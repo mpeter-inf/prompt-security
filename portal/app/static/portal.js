@@ -117,6 +117,44 @@ function renderResults(results) {
     <td>${r.latency_ms ?? "–"} ms</td>
     <td><button data-detail="${i}">JSON</button></td></tr>`).join("");
 }
+// ------------------------------------------------------------------ export of the displayed results
+function download(name, type, content) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "").replace(/^(\d{8})/, "$1-");
+const csvCell = (v) => {
+  const s = String(v ?? "").replace(/\r?\n/g, " ");
+  return /[;"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+function checkText(d) {
+  const checks = [...(d.checks || [])];
+  for (const k of ["input_check", "output_check"]) if (d[k]) checks.push({ label: k.replace("_check", ""), ...d[k] });
+  return checks.map(c => `${c.label || c.stage}: ${c.decision} – ${c.reason ?? ""}`).join(" | ");
+}
+$("#t-export-csv").addEventListener("click", () => {
+  if (!lastResults.length) return;
+  const cols = ["run_id", "case_id", "case_name", "module", "category", "mode", "integration", "decision", "stage",
+    "expected", "result", "data_exposed", "exposed_by", "known_gap", "latency_ms", "prompt_security_checks", "notes", "answer"];
+  const rows = lastResults.map(r => {
+    const d = r.detail || {};
+    return [r.run_id, r.case_id, r.case_name, r.module, r.category, r.mode, r.integration || d.integration || "",
+      r.decision, r.stage, (r.expected || []).join(","),
+      r.passed === null || r.passed === undefined ? "" : r.passed ? "passed" : "deviating",
+      r.exposed ? (r.known_gap ? "known gap" : "yes") : "no", (r.exposed_by || []).join(" | "), r.known_gap || "",
+      r.latency_ms, checkText(d), (d.notes || []).join(" | "), d.final_text || ""].map(csvCell).join(";");
+  });
+  download(`test-results-${stamp()}.csv`, "text/csv;charset=utf-8", "\ufeff" + [cols.join(";"), ...rows].join("\r\n"));
+});
+$("#t-export-json").addEventListener("click", () => {
+  if (!lastResults.length) return;
+  download(`test-results-${stamp()}.json`, "application/json", JSON.stringify(lastResults, null, 2));
+});
+
 $("#result-table").addEventListener("click", e => {
   const b = e.target.closest("button[data-detail]");
   if (!b) return;

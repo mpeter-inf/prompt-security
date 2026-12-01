@@ -160,6 +160,10 @@ Expected differences when the whole Homegrown catalog runs with "Force gateway m
   need the API integration – this is a demo point, not a lab error.
 - **GW-007 / GW-008** (fault injection) run app-side even in gateway mode – LiteLLM calls Prompt Security itself.
 - **APP-007 / GW-003:** a sanitized answer (`[REDACTED_…]`) is reported as MODIFY with stage `gateway`.
+- **APP-006 / APP-008 / APP-009 / GW-004:** when the input guardrail wants to *sanitize* a prompt, LiteLLM cannot
+  apply the rewrite on `/v1/chat/completions` and rejects the request with HTTP 500 ("rejected rather than sent
+  unrewritten"). The app reports this as BLOCK – the model never sees the data. With the API integration the same
+  requests are sanitized (MODIFY) and answered.
 
 ## 8a · DNS on the domain controller (PowerShell as DNS admin)
 

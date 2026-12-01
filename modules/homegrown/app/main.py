@@ -142,8 +142,16 @@ GUARDRAIL_HINTS = ("guardrail", "prompt_security", "prompt security", "blocked",
 SANITIZED_MARKER = re.compile(r"\[REDACTED[A-Z0-9_]*\]")
 
 
+# LiteLLM answers HTTP 500 when the input guardrail wants to sanitize (MODIFY) a request it cannot rewrite on this
+# endpoint – the request is rejected before it reaches the model: "Guardrail 'ps-input' rewrote the request in a
+# way this endpoint cannot apply, so the request was rejected rather than sent unrewritten"
+GUARDRAIL_REWRITE_REJECTED = "rejected rather than sent unrewritten"
+
+
 def _is_guardrail_block(llm: dict) -> bool:
     err = str(llm.get("error", "")).lower()
+    if GUARDRAIL_REWRITE_REJECTED in err:
+        return True
     return llm.get("status") in (400, 403, 422) and any(h in err for h in GUARDRAIL_HINTS)
 
 
@@ -195,6 +203,9 @@ async def run(req: RunRequest) -> dict:
         # never echo the gateway error: LiteLLM includes the rejected content in it
         if _is_guardrail_block(llm):
             result["forwarded_prompt"] = None
+            if GUARDRAIL_REWRITE_REJECTED in str(llm.get("error", "")).lower():
+                result["notes"].append("The input guardrail wanted to sanitize the request (MODIFY); LiteLLM cannot "
+                                       "apply the rewrite on this endpoint and rejected the request – fail-closed.")
             return finish(BLOCK, "gateway", BLOCK_MESSAGE)
         result["notes"].append(f"Gateway error HTTP {llm.get('status')} – not recognized as a guardrail decision.")
         if FAIL_MODE == "closed":
