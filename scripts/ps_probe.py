@@ -113,6 +113,10 @@ async def main() -> int:
         errors += v.decision == "ERROR"
         unexpected += v.decision not in plausible and v.decision != "ERROR"
         print(f"{mark} {name:30} stage={stage:6} HTTP={v.http_status!s:4} {v.latency_ms:5} ms  → {v.decision:6} {v.reason}")
+        part = ((v.raw or {}).get("result") or {}).get("prompt" if stage == "input" else "response") if isinstance(v.raw, dict) else None
+        ran = sorted(k for k in ((part or {}).get("latency") or {}) if k != "Total") if isinstance(part, dict) else []
+        if ran:
+            print(f"    detectors run: {', '.join(ran)}")
         if args.raw or v.decision == "ERROR":
             print("    raw: " + json.dumps(v.raw, ensure_ascii=False, indent=2).replace("\n", "\n    "))
     print()
