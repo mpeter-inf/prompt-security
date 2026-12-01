@@ -28,7 +28,7 @@ never mixed up.
 | Proxy / TLS inspection | none – direct outbound HTTPS |
 
 Lab host names, all pointing to `10.50.50.10`: `demo`, `portal`, `chat`, `homegrown`, `agentic`, `code`,
-`git`, `mcp` and `employees.worklabs-acme.de`.
+`git`, `mcp`, `employees` and `redteam.worklabs-acme.de`.
 
 ## 0 · Prerequisites
 
@@ -37,7 +37,7 @@ Collect these before you start:
 - [ ] **Routing / firewall between the subnets:** allow `10.30.50.10` → `10.50.50.10` on TCP 443 (HTTPS) and 22 (SSH). The jump host network (`10.30.50.0/24`) and the VM network (`10.50.50.0/24`) are different subnets.
 - [ ] **DNS on the domain controller:** run `configure-dns.ps1` (phase 8a).
 - [ ] Outbound HTTPS from the VM to `eunorth.prompt.security`, `registry-1.docker.io`, `ghcr.io`, `pkg-containers.githubusercontent.com`, `registry.ollama.ai`, `pypi.org` and `files.pythonhosted.org`. There is no proxy, so the VM needs direct internet access.
-- [ ] Prompt Security tenant: **one APP-ID per app**. Minimum is `PS_APP_ID`. Recommended: `chat`, `hr`, `finance`, `dev`, `nl2sql`, `invoice`, `agent`, `cicd`, `mcp`, `employees`.
+- [ ] Prompt Security tenant: **one APP-ID per app**. Minimum is `PS_APP_ID`. Recommended: `chat`, `hr`, `finance`, `dev`, `support`, `nl2sql`, `invoice`, `agent`, `cicd`, `mcp`, `employees`.
 - [ ] Policies per APP-ID. `hr` may process salary data; `invoice` may process IBAN and e-mail; all others use the default policy.
 - [ ] Installers for the browser extension and the Prompt agent, plus Visual Studio 2022 (17.14 or later) with GitHub Copilot.
 
@@ -60,7 +60,7 @@ If the company uses TLS inspection, copy its CA as `certs/extra-ca/corporate-ca.
 ./pki/scripts/01-init-root-ca.sh
 ./pki/scripts/02-create-key-csr.sh demo demo.worklabs-acme.de portal.worklabs-acme.de chat.worklabs-acme.de \
     homegrown.worklabs-acme.de agentic.worklabs-acme.de code.worklabs-acme.de git.worklabs-acme.de mcp.worklabs-acme.de \
-    employees.worklabs-acme.de --ip 10.50.50.10
+    employees.worklabs-acme.de redteam.worklabs-acme.de --ip 10.50.50.10
 ./pki/scripts/03-sign-csr.sh pki/csr/demo.csr 365
 sudo ./pki/scripts/05-install-ubuntu.sh demo
 ```
@@ -129,7 +129,7 @@ the model's output.
 4. Recreate the modules so they pick up the new settings:
 
    ```bash
-   docker compose --profile homegrown --profile agentic --profile codeassist --profile employees up --no-start --force-recreate homegrown agentic code employees
+   docker compose --profile homegrown --profile agentic --profile codeassist --profile employees --profile redteam up --no-start --force-recreate homegrown agentic code employees redteam
    ```
 
    Then start them in the portal.
@@ -183,6 +183,13 @@ Test-NetConnection demo.worklabs-acme.de -Port 443    # TcpTestSucceeded : True
 - [ ] Employees module: **Results → Export CSV**.
 - [ ] Prompt Security console: events for all APP-IDs used.
 - [ ] Note any deviations together with the policy decision of the tenant.
+
+## 10 · Red Teaming
+
+- [ ] `REDTEAM_API_KEY` is set (`generate-secrets.sh`); the certificate contains `redteam.worklabs-acme.de`.
+- [ ] Open `https://redteam.worklabs-acme.de`, test the targets locally (*Test locally*) and run a local comparison scan.
+- [ ] For tenant scans: decide how the cloud scanner reaches `/v1/` (DMZ reverse proxy or tunnel) and set up the
+      targets – see [red-teaming.md](red-teaming.md).
 
 ## Troubleshooting
 

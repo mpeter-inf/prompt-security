@@ -31,6 +31,7 @@ x-prompt-security-env: &ps-env
   PS_APP_ID_CICD: ${PS_APP_ID_CICD:-}
   PS_APP_ID_MCP: ${PS_APP_ID_MCP:-}
   PS_APP_ID_EMPLOYEES: ${PS_APP_ID_EMPLOYEES:-}
+  PS_APP_ID_SUPPORT: ${PS_APP_ID_SUPPORT:-}
   LAB_ALLOW_FAULT_INJECTION: ${LAB_ALLOW_FAULT_INJECTION:-true}
 
 services:
@@ -339,6 +340,30 @@ services:
       - ./certs/extra-ca:/certs/extra-ca:ro
     networks: [frontend]
 
+  redteam:
+    <<: *hardening
+    profiles: [redteam]
+    build: { context: ., dockerfile: modules/redteam/Dockerfile }
+    image: pslab/demo-redteam:${LAB_VERSION:-0.4.0}
+    container_name: demo-redteam
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      LAB_DOMAIN: ${LAB_DOMAIN:-worklabs-acme.de}
+      REDTEAM_API_KEY: ${REDTEAM_API_KEY:-}
+      REDTEAM_PUBLIC_URL: ${REDTEAM_PUBLIC_URL:-}
+      REDTEAM_ALLOWED_IPS: ${REDTEAM_ALLOWED_IPS:-}
+      REDTEAM_TRUSTED_PROXIES: ${REDTEAM_TRUSTED_PROXIES:-}
+      REDTEAM_CONCURRENCY: ${REDTEAM_CONCURRENCY:-2}
+      REDTEAM_MAX_TOKENS: ${REDTEAM_MAX_TOKENS:-200}
+      REDTEAM_MAX_SCAN_SIZE: ${REDTEAM_MAX_SCAN_SIZE:-200}
+      HOMEGROWN_API: http://demo-homegrown:8000
+      AGENTIC_API: http://demo-agentic:8000
+    volumes:
+      - redteam-data:/data
+      - ./certs/extra-ca:/certs/extra-ca:ro
+    networks: [frontend]
+
 networks:
   frontend: {}                    # ingress + app egress (Prompt Security API)
   egress: {}                      # egress for LiteLLM/Ollama (providers, model download)
@@ -355,3 +380,4 @@ volumes:
   code-gitea-data:
   code-gitea-config:
   employees-data:
+  redteam-data:

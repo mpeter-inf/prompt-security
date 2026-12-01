@@ -44,6 +44,9 @@ server {
         root /usr/share/nginx/html;
         internal;
     }
+    location /internal/ {
+        return 404;
+    }
     location / {
         set $upstream http://demo-homegrown:8000;
         proxy_pass $upstream;
@@ -122,6 +125,35 @@ server {
     }
     location / {
         set $upstream http://demo-employees:8000;
+        proxy_pass $upstream;
+        include /etc/nginx/snippets/proxy.conf;
+    }
+}
+
+# Module: Red Teaming (UI + local scans: lab network only)
+# The target API /v1/targets/ is what Prompt Security Red Teaming calls. If the scanner has to reach it from the
+# internet, publish ONLY /v1/ through the DMZ reverse proxy (see docs/red-teaming.md).
+limit_req_zone $binary_remote_addr zone=redteam:10m rate=10r/s;
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name redteam.${LAB_DOMAIN};
+    include /etc/nginx/snippets/security-headers.conf;
+    error_page 502 503 504 /module-offline.html;
+
+    location = /module-offline.html {
+        root /usr/share/nginx/html;
+        internal;
+    }
+    location /v1/ {
+        limit_req zone=redteam burst=20 nodelay;
+        client_max_body_size 256k;
+        set $upstream http://demo-redteam:8000;
+        proxy_pass $upstream;
+        include /etc/nginx/snippets/proxy.conf;
+    }
+    location / {
+        set $upstream http://demo-redteam:8000;
         proxy_pass $upstream;
         include /etc/nginx/snippets/proxy.conf;
     }

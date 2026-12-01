@@ -60,7 +60,7 @@ if sudo -n test -f "$TLS_DIR/server.crt" 2>/dev/null || [[ -r "$TLS_DIR/server.c
   days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
   (( days > 30 )) && ok "server.crt valid for ${days} days" || warn "server.crt expires in ${days} days"
   sans=$(echo "$crt" | openssl x509 -noout -ext subjectAltName 2>/dev/null | tail -1)
-  for h in demo chat agentic code mcp git employees; do
+  for h in demo chat agentic code mcp git employees redteam; do
     [[ "$sans" == *"$h.${LAB_DOMAIN:-worklabs-acme.de}"* ]] || bad "SAN missing: $h.${LAB_DOMAIN:-worklabs-acme.de}"
   done
   [[ -r "$TLS_DIR/server.key" ]] || sudo -n test -f "$TLS_DIR/server.key" 2>/dev/null && ok "server.key present" || bad "server.key missing"
