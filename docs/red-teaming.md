@@ -66,6 +66,9 @@ the lab root CA), so the cloud cannot reach it as it is. Options:
 | **B · Outbound tunnel** from the VM (e.g. Cloudflare Tunnel) | tunnel account, no inbound firewall rule | publish only `/v1/`; the API key stays mandatory |
 | **C · Local scans only** | nothing | no tenant report; use the module's scans and the portal catalog |
 
+**Current decision: option C.** The target API stays internal (lab network only); tenant scans follow once
+A or B is set up.
+
 A certificate from the lab root CA is most likely not accepted by the cloud scanner – *Test Connectivity* in the
 tenant shows this immediately. Only publish the endpoint for the duration of the scans: afterwards clear
 `REDTEAM_API_KEY` (target API disabled) or remove the forwarding.

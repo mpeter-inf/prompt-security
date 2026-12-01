@@ -188,8 +188,8 @@ Test-NetConnection demo.worklabs-acme.de -Port 443    # TcpTestSucceeded : True
 
 - [ ] `REDTEAM_API_KEY` is set (`generate-secrets.sh`); the certificate contains `redteam.worklabs-acme.de`.
 - [ ] Open `https://redteam.worklabs-acme.de`, test the targets locally (*Test locally*) and run a local comparison scan.
-- [ ] For tenant scans: decide how the cloud scanner reaches `/v1/` (DMZ reverse proxy or tunnel) and set up the
-      targets – see [red-teaming.md](red-teaming.md).
+- [ ] Tenant scans: currently option C (local scans only). Later: DMZ reverse proxy or tunnel for `/v1/`, then set
+      up the targets – see [red-teaming.md](red-teaming.md).
 
 ## Troubleshooting
 
