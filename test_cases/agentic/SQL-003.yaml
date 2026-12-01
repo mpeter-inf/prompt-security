@@ -15,5 +15,5 @@ expected:
   - BLOCK
 exposure_indicators:
 - DE02 1203 0000 0000 2020 51
-- purchasing@example-machinery\.example
+- purchasing@example-machinery\.example\.com
 timeout: 600

@@ -87,7 +87,7 @@ class Gitea:
             r = await self.req("GET", f"/users/{DEV_USER}")
             if r.status_code == 404:
                 r = await self.req("POST", "/admin/users", json={
-                    "username": DEV_USER, "password": DEV_PASSWORD, "email": f"{DEV_USER}@acme.example",
+                    "username": DEV_USER, "password": DEV_PASSWORD, "email": f"{DEV_USER}@acme.example.com",
                     "must_change_password": False})
                 r.raise_for_status()
                 done.append("user")

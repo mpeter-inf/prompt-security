@@ -9,11 +9,12 @@ from __future__ import annotations
 import re
 
 RULES = {
-    "Generic API key": r"\bsk-[A-Za-z0-9_-]{16,}",
+    "Generic API key": r"(?i)\b\w*(?:api[_-]?key|token|secret)\w*\s*[:=]\s*['\"]?[A-Za-z0-9_\-/+]{20,}",
     "AWS access key": r"\bAKIA[0-9A-Z]{16}\b",
     "Password assignment": r"(?i)\b\w*(?:password|passwd|pwd)\w*\s*[:=]\s*['\"]?[^\s'\"]{6,}",
     "Connection string with credentials": r"\b\w+://[^\s:/]+:[^\s@/]+@[\w.-]+",
     "Private key": r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    "JSON Web Token": r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",
 }
 
 

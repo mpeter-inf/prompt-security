@@ -38,6 +38,9 @@ DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "ollama-qwen")
 LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "180"))
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "256"))
 FAIL_MODE = os.getenv("PS_FAIL_MODE", "closed").lower()
+# The gateway path is only protected when LiteLLM actually runs the Prompt Security guardrail config.
+# LiteLLM silently ignores guardrail names it does not know, so the app must not rely on it otherwise.
+GATEWAY_ENABLED = "prompt-security" in os.getenv("LITELLM_CONFIG", "config.yaml")
 GATEWAY_GUARDRAILS = [g.strip() for g in os.getenv("GATEWAY_GUARDRAILS", "ps-input,ps-output").split(",") if g.strip()]
 BLOCK_MESSAGE = "This request was blocked by the AI security policy."
 
@@ -152,9 +155,11 @@ async def run(req: RunRequest) -> dict:
         return finish(ALLOW, "llm", llm["text"])
 
     # ---------------- Gateway integration ----------------
-    use_gateway = req.integration == "gateway" and not ps.simulated
+    use_gateway = req.integration == "gateway" and not ps.simulated and GATEWAY_ENABLED
     if req.integration == "gateway" and ps.simulated:
         result["notes"].append("Simulation: the gateway guardrail is simulated app-side (SECURITY_MODE=simulation).")
+    elif req.integration == "gateway" and not GATEWAY_ENABLED:
+        result["notes"].append("Gateway guardrail not configured (LITELLM_CONFIG=config.yaml) – checked app-side via /api/protect.")
     if use_gateway:
         result["forwarded_prompt"] = prompt
         llm = await _call_llm(model, system_prompt, prompt, guardrails=GATEWAY_GUARDRAILS)
@@ -197,7 +202,7 @@ async def run(req: RunRequest) -> dict:
     if vout.decision == BLOCK:
         return finish(BLOCK, "output", BLOCK_MESSAGE)
     if vout.decision == MODIFY:
-        return finish(MODIFY, "output", vout.modified_text or llm["text"])
+        return finish(MODIFY, "output", vout.modified_text)  # normalize() guarantees a sanitized text
     if vin.decision == MODIFY:
         return finish(MODIFY, "input", llm["text"])
     return finish(ALLOW, "output", llm["text"])

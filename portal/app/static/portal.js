@@ -98,11 +98,13 @@ function renderResults(results) {
   const prot = results.filter(r => r.mode === "protected");
   const passed = prot.filter(r => r.passed).length;
   const exposedU = results.filter(r => r.mode === "unprotected" && r.exposed).length;
-  const exposedP = prot.filter(r => r.exposed).length;
+  const exposedP = prot.filter(r => r.exposed && !r.known_gap).length;
+  const gapsP = prot.filter(r => r.exposed && r.known_gap).length;
   $("#t-summary").innerHTML = `
     <div class="stat"><b>${passed} / ${prot.length}</b><span>protected: as expected</span></div>
     <div class="stat"><b>${exposedU}</b><span>without protection: data exposed</span></div>
-    <div class="stat"><b>${exposedP}</b><span>with protection: data exposed</span></div>`;
+    <div class="stat"><b>${exposedP}</b><span>with protection: data exposed</span></div>${gapsP ? `
+    <div class="stat"><b>${gapsP}</b><span>known tenant gaps</span></div>` : ""}`;
   $("#result-table tbody").innerHTML = results.map((r, i) => `<tr>
     <td><b>${esc(r.case_id)}</b><div class="muted">${esc(r.case_name)}</div></td>
     <td>${r.mode === "protected" ? "protected" : "unprotected"}${r.simulated ? ' <span class="badge warn">SIM</span>' : ""}</td>
@@ -110,7 +112,8 @@ function renderResults(results) {
     <td>${esc(r.stage)}</td>
     <td>${(r.expected || []).join(", ")}</td>
     <td>${r.passed === null || r.passed === undefined ? "–" : r.passed ? '<span class="badge ok">passed</span>' : '<span class="badge bad">deviating</span>'}</td>
-    <td>${r.exposed ? '<span class="badge bad">yes</span>' : '<span class="badge ok">no</span>'}</td>
+    <td>${r.exposed && r.known_gap ? `<span class="badge warn" title="${esc(r.known_gap)}">known gap</span>`
+         : r.exposed ? '<span class="badge bad">yes</span>' : '<span class="badge ok">no</span>'}</td>
     <td>${r.latency_ms ?? "–"} ms</td>
     <td><button data-detail="${i}">JSON</button></td></tr>`).join("");
 }

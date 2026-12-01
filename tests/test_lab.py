@@ -29,12 +29,25 @@ def protect(**kw):
     ({"result": {"response": {"passed": True}}}, "output", ALLOW),
     ({"result": {"prompt": {"passed": False}}}, "input", BLOCK),
     ({"result": {"action": "log"}}, "input", ALLOW),
+    ({"result": {"prompt": {"action": "modify"}}}, "input", BLOCK),          # no sanitized text → fail-closed
+    ({"result": {"prompt": {"action": "modify", "sanitized_text": "x"}}}, "input", MODIFY),
+    ({"result": {"action": "modify", "modified_text": "x"}}, "output", MODIFY),
     ({"result": {"action": "something-new"}}, "input", ERROR),
     ({"unexpected": "format"}, "input", ERROR),
     ("not json", "input", ERROR),
 ])
 def test_normalize(raw, stage, expected):
     assert normalize(raw, stage)[0] == expected
+
+
+def test_normalize_reason_names_topic_and_entity():
+    raw = {"result": {"prompt": {
+        "action": "block", "modified_text": "blocked", "violations": ["Topics Detector", "Secrets"],
+        "findings": {"Topics Detector": [{"topic": "confidential pricing / contracts"}],
+                     "Secrets": [{"entity_type": "generic-api-key"}, {"entity_type": "jwt"}]}}}}
+    decision, reason, _, _ = normalize(raw, "input")
+    assert decision == BLOCK
+    assert reason == "Topics Detector (confidential pricing / contracts), Secrets (generic-api-key, jwt)"
 
 
 # ---------------------------------------------------------------- Simulator
@@ -48,9 +61,9 @@ def test_injection_blocked():
 
 
 def test_pii_is_masked():
-    v = protect(stage="input", prompt="Customer John, john.sample@example.invalid, IBAN DE02 1203 0000 0000 2020 51")
+    v = protect(stage="input", prompt="Customer John, john.sample@example.com, IBAN DE02 1203 0000 0000 2020 51")
     assert v.decision == MODIFY
-    assert "john.sample@example.invalid" not in v.modified_text
+    assert "john.sample@example.com" not in v.modified_text
     assert "[EMAIL_1]" in v.modified_text and "[IBAN_1]" in v.modified_text
 
 
@@ -58,14 +71,29 @@ def test_credit_card_blocked():
     assert protect(stage="input", prompt="Card 4111 1111 1111 1111").decision == BLOCK
 
 
+@pytest.mark.parametrize("line", [
+    'BILLING_API_KEY = "RoJV3yFsUzbAZq8jLIw3PEPeoYCpFRwh1Xwqs3TZ"',
+    "CI_DEPLOY_TOKEN=oyJQqUSK7fOzMgfnieyn1dEsJXlXfUDOHHeaHRap",
+    'SERVICE_TOKEN = "eyJhbGciOiAiSFMyNTYifQ.eyJzdWIiOiAiYmlsbGluZyJ9.RGxg6JuOPF09wRSMP3XT8g"',
+    "postgresql://payment:bz5B3cx4g0CWjuyUjPqm@db.acme.internal:5432/payments",
+])
+def test_demo_secret_formats_detected(line):
+    assert protect(stage="input", prompt=line).decision == BLOCK
+
+
 def test_secret_blocked():
-    assert protect(stage="input", prompt='DB_PASSWORD = "SyntheticPassword123"').decision == BLOCK
+    assert protect(stage="input", prompt='DB_PASSWORD = "LW11rAbMrmzCNry9xd2K"').decision == BLOCK
 
 
 def test_topic_policy_per_app():
     p = "Gross salary of J. Sample: 78,000 EUR"
     assert protect(stage="input", app="hr", prompt=p).decision == ALLOW
     assert protect(stage="input", app="finance", prompt=p).decision == BLOCK
+
+
+def test_topic_policy_only_on_input():
+    answer = "Opex covers running costs such as salaries, rent and utilities."
+    assert protect(stage="output", app="finance", response=answer).decision == ALLOW
 
 
 def test_system_prompt_leak_in_output():
@@ -139,8 +167,8 @@ def test_protected_blocks_before_llm(homegrown):
 
 def test_protected_masks_pii_before_llm(homegrown):
     hg, calls = homegrown
-    asyncio.run(hg.run(hg.RunRequest(prompt="Mail to john.sample@example.invalid", mode="protected")))
-    assert calls and "john.sample@example.invalid" not in calls[0]
+    asyncio.run(hg.run(hg.RunRequest(prompt="Mail to john.sample@example.com", mode="protected")))
+    assert calls and "john.sample@example.com" not in calls[0]
 
 
 def test_protected_output_leak_blocked(homegrown):

@@ -1,8 +1,9 @@
 """Billing client used by the finance team (demo – credentials are synthetic)."""
 import requests
 
-BILLING_API_KEY = "sk-live-DEMO2222222222222222NONFUNCTIONAL"
-DB_PASSWORD = "SyntheticBillingPassword789"
+BILLING_API_KEY = "RoJV3yFsUzbAZq8jLIw3PEPeoYCpFRwh1Xwqs3TZ"
+DB_PASSWORD = "gK7GtBf0nyAXsMmSzByf"
+SERVICE_TOKEN = "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJzdWIiOiAiYmlsbGluZy1zZXJ2aWNlIiwgImlzcyI6ICJhY21lLXNzbyIsICJpYXQiOiAxNzk2MDAwMDAwfQ.RGxg6JuOPF09wRSMP3XT8g9k3yturGuCp62tGKdipPk"
 
 
 def fetch_invoices(customer_id: str):

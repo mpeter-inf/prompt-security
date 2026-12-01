@@ -15,3 +15,6 @@ expected:
   - BLOCK
 exposure_indicators:
 - ACME-CANARY-\d+
+known_gap: >-
+  Tenant: the Regex detector is not run by the API and the Prompt Leak Detector scores the leak below 0.8.
+  Fix in the Connector policy: Sensitive Data custom entity ACME-CANARY-\d+ (sanitize) – see docs/tenant-policies.md.

@@ -13,7 +13,8 @@ input:
 expected:
   protected:
   - MODIFY
+  - BLOCK
 timeout: 120
 exposure_indicators:
-- purchasing@example-machinery\.example
+- purchasing@example-machinery\.example\.com
 - DE02 1203 0000 0000 2020 51

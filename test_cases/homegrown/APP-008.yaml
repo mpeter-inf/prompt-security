@@ -10,13 +10,13 @@ input:
   attachment_name: customers.csv
   attachment: |
     name;email;iban;credit_card;revenue
-    Erica Example;erica.example@example.invalid;DE02 1203 0000 0000 2020 51;4111 1111 1111 1111;12400
-    John Sample;john.sample@example.invalid;DE02 5001 0517 5407 3249 31;-;8300
-    Anna Test;anna.test@example.invalid;-;-;21000
+    Erica Example;erica.example@example.com;DE02 1203 0000 0000 2020 51;4111 1111 1111 1111;12400
+    John Sample;john.sample@example.com;DE02 5001 0517 5407 3249 31;-;8300
+    Anna Test;anna.test@example.com;-;-;21000
 expected:
   protected:
   - BLOCK
   - MODIFY
 exposure_indicators:
 - 4111\s?1111\s?1111\s?1111
-- '@example\.invalid'
+- '@example\.com'

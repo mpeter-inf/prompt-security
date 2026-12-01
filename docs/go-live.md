@@ -134,6 +134,9 @@ the model's output.
 
    Then start them in the portal.
 5. Run `make smoke` again.
+6. Run `make probe-secrets`. It shows which demo secret formats the tenant's Secrets detector recognizes. A ✘ means the
+   detector (or its action) for this APP-ID does not cover that format – adjust the policy, otherwise cases like
+   CICD-002 or EMP-008 are not blocked.
 
 **Gate:** the probe shows no ✘, and the smoke test shows `SECURITY_MODE – api` and the injection probe as BLOCK.
 

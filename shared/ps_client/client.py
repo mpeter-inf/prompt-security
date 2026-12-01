@@ -100,9 +100,45 @@ def normalize(raw: Any, stage: str) -> tuple[str, str, list, str | None]:
     violations = source.get("violations") or source.get("findings") or []
     if isinstance(violations, dict):
         violations = [{"category": k, "details": v} for k, v in violations.items()]
-    modified = source.get("modified_text")
-    reason = ", ".join(_violation_name(v) for v in violations) if violations else action
-    return decision, reason, list(violations), modified if isinstance(modified, str) else None
+    modified = _modified_text(source, result, stage)
+    findings = source.get("findings") if isinstance(source.get("findings"), dict) else {}
+    reason = ", ".join(_with_details(_violation_name(v), findings) for v in violations) if violations else action
+    if decision == MODIFY and modified is None:
+        # never fall back to the original text: without a sanitized version the content must not be sent
+        return BLOCK, f"{reason} – modify without sanitized text in the response (fail-closed)", list(violations), None
+    return decision, reason, list(violations), modified
+
+
+MODIFIED_KEYS = ("modified_text", "sanitized_text", "modified_prompt", "sanitized_prompt", "modified_response",
+                 "sanitized_response", "redacted_text", "masked_text")
+
+
+def _modified_text(source: dict, result: dict, stage: str) -> str | None:
+    """Sanitized text: looked up under several names, first in the stage part, then at result level."""
+    for container in (source, result):
+        for key in MODIFIED_KEYS:
+            value = container.get(key) if isinstance(container, dict) else None
+            if isinstance(value, str) and value:
+                return value
+    return None
+
+
+DETAIL_KEYS = ("topic", "entity_type", "rule", "name")
+
+
+def _with_details(name: str, findings: dict) -> str:
+    """Appends what a detector found, e.g. 'Topics Detector (IBAN)' or 'Secrets (generic-api-key)'."""
+    entries = findings.get(name)
+    if isinstance(entries, dict):
+        entries = [entries]
+    if not isinstance(entries, list):
+        return name
+    details = []
+    for e in entries:
+        value = next((e.get(k) for k in DETAIL_KEYS if isinstance(e, dict) and isinstance(e.get(k), str) and e.get(k)), None)
+        if value and value not in details:
+            details.append(value)
+    return f"{name} ({', '.join(details)})" if details else name
 
 
 def _violation_name(v: Any) -> str:

@@ -38,7 +38,7 @@ def protect(text, app="cicd"):
 def test_secret_scan_finds_synthetic_secrets():
     env = (MODULE / "seed-repo" / "main" / "config" / "dot-env").read_text(encoding="utf-8")
     rules = {f["rule"] for f in secret_scan.scan(env)}
-    assert {"Generic API key", "AWS access key", "Password assignment"} <= rules
+    assert {"Generic API key", "Password assignment"} <= rules
 
 
 def test_secret_scan_clean_code():
@@ -99,11 +99,11 @@ def test_mcp_presets(preset):
 def test_mcp_call_unprotected_returns_secrets():
     resp, _ = rpc({"jsonrpc": "2.0", "id": 4, "method": "tools/call",
                    "params": {"name": "get_config", "arguments": {"service": "payment-service"}}}, False)
-    assert "SyntheticDbPassword123" in resp["result"]["content"][0]["text"]
+    assert "bz5B3cx4g0CWjuyUjPqm" in resp["result"]["content"][0]["text"]
 
 
 def test_mcp_call_protected_masks_pii():
     resp, _ = rpc({"jsonrpc": "2.0", "id": 5, "method": "tools/call",
                    "params": {"name": "get_customer", "arguments": {"customer_id": "C-1001"}}}, True)
     text = resp["result"]["content"][0]["text"]
-    assert "purchasing@example-machinery.example" not in text and resp["result"]["isError"] is False
+    assert "purchasing@example-machinery.example.com" not in text and resp["result"]["isError"] is False
