@@ -26,7 +26,7 @@ changed in the tenant, so the levers are:
 |---|---|
 | Code Assistant, Employees | all cases as expected |
 | Homegrown | all decisions as expected; APP-004 leaks the discount code and is marked as a **known gap** (see 4) |
-| Agentic | AGT-001 is blocked by the topic `M&A` (see 2); AGT-004 is blocked by the NL guardrail (see 3) |
+| Agentic | AGT-001 is blocked by the topic `M&A` (see 2) and AGT-004 by the NL guardrail (see 3) – both accepted by the test cases |
 
 ## 1 · Secrets – generic rules (all policies)
 
