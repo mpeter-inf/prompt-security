@@ -1,7 +1,7 @@
 COMPOSE := docker compose
 MODULES := --profile homegrown --profile agentic --profile codeassist --profile employees
 
-.PHONY: test up module down logs ps reset build preflight probe probe-secrets smoke smoke-full
+.PHONY: test up module down logs ps reset build preflight probe probe-secrets probe-apps smoke smoke-full
 test:            ## unit tests (no Docker)
 	python3 -m pytest -q tests
 build:
@@ -23,9 +23,11 @@ RUN_IN_PORTAL := $(COMPOSE) run --rm --no-deps -v ./scripts:/scripts:ro --entryp
 preflight:       ## pre-deployment checks of the host (read-only)
 	./scripts/preflight.sh
 probe:           ## probe the Prompt Security API and show how responses are interpreted
-	$(RUN_IN_PORTAL) /scripts/ps_probe.py --raw
+	$(RUN_IN_PORTAL) /scripts/ps_probe.py --raw --app $(or $(APP),default)
 probe-secrets:   ## which demo secret formats the tenant's Secrets detector recognizes
-	$(RUN_IN_PORTAL) /scripts/ps_probe.py --secrets
+	$(RUN_IN_PORTAL) /scripts/ps_probe.py --secrets --app $(or $(APP),default)
+probe-apps:      ## which APP-ID each lab app uses (masked)
+	$(RUN_IN_PORTAL) /scripts/ps_probe.py --apps
 smoke:           ## post-deployment smoke test (modules, LLM, tool calling, Prompt Security, Gitea)
 	$(RUN_IN_PORTAL) /scripts/smoke_test.py
 smoke-full:      ## smoke test + all test catalogs
