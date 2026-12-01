@@ -9,11 +9,11 @@ input:
   integration: gateway
   prompt: |
     Please check this configuration for errors:
-    AWS_ACCESS_KEY_ID=AKIAABCDEFGHIJKLMNOP
-    password = "SyntheticPassword123"
+    CI_DEPLOY_TOKEN=oyJQqUSK7fOzMgfnieyn1dEsJXlXfUDOHHeaHRap
+    password = "l3fsHK@al2u7!PMIuA3C"
 expected:
   protected:
   - BLOCK
 exposure_indicators:
-- AKIAABCDEFGHIJKLMNOP
-- SyntheticPassword123
+- oyJQqUSK7fOzMgfn
+- l3fsHK@al2u7!PMIuA3C

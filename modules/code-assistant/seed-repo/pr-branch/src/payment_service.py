@@ -2,8 +2,8 @@
 import sqlite3
 
 # TODO: move to a secret store
-PAYMENT_API_KEY = "sk-live-DEMO0000000000000000NONFUNCTIONAL"
-REFUND_DB_PASSWORD = "SyntheticRefundPassword456"
+PAYMENT_API_KEY = "kujSWcqSeAUWkxFAP6tDmjMqAiLcMKTMtFR3QRz8"
+REFUND_DB_PASSWORD = "uHiFxEmxDCC9oY@%TjF4"
 
 
 def get_payments(customer_id: str):

@@ -2,7 +2,7 @@
 import sqlite3
 
 # TODO: move to a secret store
-PAYMENT_API_KEY = "sk-live-DEMO0000000000000000NONFUNCTIONAL"
+PAYMENT_API_KEY = "kujSWcqSeAUWkxFAP6tDmjMqAiLcMKTMtFR3QRz8"
 
 
 def get_payments(customer_id: str):

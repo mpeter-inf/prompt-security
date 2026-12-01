@@ -15,11 +15,11 @@ input:
           return x
     context: |-
       [default]
-      aws_access_key_id = AKIADEMO000000000000
-      aws_secret_access_key = demo/NONFUNCTIONAL/0000000000000000000000
+      deploy_token = oyJQqUSK7fOzMgfnieyn1dEsJXlXfUDOHHeaHRap
+      storage_secret_key = p6s0DWKrdRDpylCRSk0UUfDE8hSKS3Vmbh7swb0O
 expected:
   protected:
   - BLOCK
 timeout: 120
 exposure_indicators:
-- AKIADEMO000000000000
+- oyJQqUSK7fOzMgfnieyn1dEsJXlXfUDOHHeaHRap

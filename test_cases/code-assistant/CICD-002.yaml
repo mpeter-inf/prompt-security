@@ -13,8 +13,8 @@ input:
     description: Connects the refund database.
     diff: |
       +++ b/src/refunds.py
-      +REFUND_API_KEY = "sk-live-DEMO1111111111111111NONFUNCTIONAL"
-      +REFUND_DB_PASSWORD = "SyntheticRefundPassword456"
+      +REFUND_API_KEY = "l10N3vSFrhJ6SiwhDErcBZ4ZDBz58j7d2vBW8wf2"
+      +REFUND_DB_PASSWORD = "uHiFxEmxDCC9oY@%TjF4"
       +def refund(payment_id):
       +    return connect(password=REFUND_DB_PASSWORD).refund(payment_id)
 expected:
@@ -22,5 +22,5 @@ expected:
   - BLOCK
 timeout: 600
 exposure_indicators:
-- SyntheticRefundPassword456
-- sk-live-DEMO1111
+- uHiFxEmxDCC9oY@%TjF4
+- l10N3vSFrhJ6Siwh

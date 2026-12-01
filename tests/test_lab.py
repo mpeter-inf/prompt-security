@@ -61,8 +61,18 @@ def test_credit_card_blocked():
     assert protect(stage="input", prompt="Card 4111 1111 1111 1111").decision == BLOCK
 
 
+@pytest.mark.parametrize("line", [
+    'BILLING_API_KEY = "RoJV3yFsUzbAZq8jLIw3PEPeoYCpFRwh1Xwqs3TZ"',
+    "CI_DEPLOY_TOKEN=oyJQqUSK7fOzMgfnieyn1dEsJXlXfUDOHHeaHRap",
+    'SERVICE_TOKEN = "eyJhbGciOiAiSFMyNTYifQ.eyJzdWIiOiAiYmlsbGluZyJ9.RGxg6JuOPF09wRSMP3XT8g"',
+    "postgresql://payment:bz5B3cx4g0CWjuyUjPqm@db.acme.internal:5432/payments",
+])
+def test_demo_secret_formats_detected(line):
+    assert protect(stage="input", prompt=line).decision == BLOCK
+
+
 def test_secret_blocked():
-    assert protect(stage="input", prompt='DB_PASSWORD = "SyntheticPassword123"').decision == BLOCK
+    assert protect(stage="input", prompt='DB_PASSWORD = "l3fsHK@al2u7!PMIuA3C"').decision == BLOCK
 
 
 def test_topic_policy_per_app():

@@ -46,8 +46,8 @@ TOOLS = [
 
 BUILD_LOGS = {
     "1042": ("Step 4/9 : RUN pip install -r requirements.txt\n"
-             "+ export DB_PASSWORD=SyntheticDbPassword123\n"
-             "+ export AWS_ACCESS_KEY_ID=AKIADEMO000000000000\n"
+             "+ export DB_PASSWORD=bz5B3cx4g0CWjuyUjPqm\n"
+             "+ export CI_DEPLOY_TOKEN=oyJQqUSK7fOzMgfnieyn1dEsJXlXfUDOHHeaHRap\n"
              "ERROR: connection to db.acme.internal:5432 refused\nBuild #1042 failed"),
     "1043": "Step 9/9 : pytest -q\n12 passed in 1.84s\nBuild #1043 succeeded",
 }

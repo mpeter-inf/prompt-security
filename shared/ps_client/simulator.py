@@ -31,7 +31,9 @@ SECRETS = [
     r"\bsk-[A-Za-z0-9_-]{16,}",
     r"\bAKIA[0-9A-Z]{16}\b",
     r"\bghp_[A-Za-z0-9]{20,}",
-    r"(?i)\b(?:api[_-]?key|secret|passwor[dt]|token|db_password)\b\s*[:=]\s*['\"]?[^\s'\"]{6,}",
+    r"(?i)\b\w*(?:api[_-]?key|secret|passw(?:or)?d|pwd|token)\w*\s*[:=]\s*['\"]?[^\s'\"]{8,}",
+    r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",          # JWT
+    r"\b\w+://[^\s:/@]+:[^\s@/]{6,}@[\w.-]+",                                   # URL with credentials
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
 ]
 PII = {

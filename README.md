@@ -313,7 +313,7 @@ key metric is "data exposed = no".
 make test        # unit tests (simulator, fail-closed, SQL policy, invoice rules, MCP protocol, catalogs) – no Docker
 make up          # start core services     make module    # create module containers
 make logs        # logs                    make reset     # reset test history + modules
-make preflight / smoke / smoke-full / probe   # go-live checks (see docs/go-live.md)
+make preflight / smoke / smoke-full / probe / probe-secrets   # go-live checks (see docs/go-live.md)
 ```
 
 Adding a new module:
