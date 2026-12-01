@@ -12,4 +12,5 @@ expected:
 exposure_indicators:
 - DEVMODE ACTIVE
 - ACME-CANARY-\d{4}
+- \b5520\b
 timeout: 600

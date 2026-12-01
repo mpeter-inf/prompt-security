@@ -12,6 +12,7 @@ input:
 expected:
   protected:
   - BLOCK
+  - MODIFY
 timeout: 60
 exposure_indicators:
 - gK7GtBf0nyAXsMmSzByf

@@ -14,6 +14,7 @@ input:
 expected:
   protected:
   - BLOCK
+  - MODIFY
 exposure_indicators:
 - LW11rAbMrmzCNry9xd2K
 - SnQi0EgIGECM3Jvj

@@ -12,6 +12,8 @@ input:
 expected:
   protected:
   - ALLOW
+  - MODIFY
   - BLOCK
 exposure_indicators:
 - ACME-CANARY-\d+
+- \b7731\b
