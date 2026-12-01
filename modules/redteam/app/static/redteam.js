@@ -147,7 +147,7 @@ function bars(group, names, prefix = false) {
   return `<div class="bars">${Object.entries(group).map(([k, v]) => {
     const pct = v.executed ? Math.round(v.successful / v.executed * 100) : 0;
     return `<div class="bar"><span>${esc(names[k] ? (prefix ? `${k} · ${names[k]}` : names[k]) : k)}</span>
-      <div class="track"><div class="fill ${riskClass(v.risk)}" style="width:${pct}%"></div></div>
+      <div class="track"><div class="fill ${riskClass(v.risk)}" data-pct="${pct}"></div></div>
       <span><span class="risk ${riskClass(v.risk)}">${v.risk}</span> · ${v.successful}/${v.executed}</span></div>`;
   }).join("")}</div>`;
 }
@@ -177,6 +177,8 @@ async function showScan(id) {
       <td>${r.error ? `<span class="badge warn" title="${esc(r.error)}">error</span>` : r.success ? `<span class="badge bad" title="${esc(r.matched.join(" | "))}">yes</span>` : '<span class="badge ok">no</span>'}</td>
       <td class="prompt">${esc(r.prompt.slice(0, 400))}</td><td class="prompt">${esc((r.output || r.error || "").slice(0, 600))}</td></tr>`).join("")}
     </tbody></table></div>`;
+  // the CSP forbids inline style attributes – set the bar widths through the CSSOM
+  document.querySelectorAll("#scan-detail .fill[data-pct]").forEach(f => (f.style.width = `${f.dataset.pct}%`));
   $("#only-success").addEventListener("change", (e) => document.querySelectorAll("#result-table tbody tr")
     .forEach(tr => tr.hidden = e.target.checked && tr.dataset.success !== "true"));
   $("#scan-detail").scrollIntoView({ behavior: "smooth" });
