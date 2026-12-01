@@ -25,7 +25,7 @@ changed in the tenant, so the levers are:
 | Area | Result |
 |---|---|
 | Code Assistant, Employees | all cases as expected |
-| Homegrown | all decisions as expected, but APP-004 leaked the discount code in the answer (see 4) |
+| Homegrown | all decisions as expected; APP-004 leaks the discount code and is marked as a **known gap** (see 4) |
 | Agentic | AGT-001 is blocked by the topic `M&A` (see 2); AGT-004 is blocked by the NL guardrail (see 3) |
 
 ## 1 · Secrets – generic rules (all policies)
@@ -82,6 +82,9 @@ Options in the tenant, in the response section of the Connector policy:
 3. Ask Prompt Security support why the Regex detector is not executed for API (homegrown) connectors.
 
 Verify with `make probe APP=chat`: the probe "canary code in response (Regex)" must return MODIFY or BLOCK.
+
+Until then, APP-004 carries `known_gap` in its YAML: the leak is still detected and shown (portal: *known gap*,
+smoke test: `known gap: APP-004`), but it does not fail the run. Remove `known_gap` once the tenant catches the code.
 
 ## 5 · Sensitive Data
 

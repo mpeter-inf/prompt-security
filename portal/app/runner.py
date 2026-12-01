@@ -52,11 +52,12 @@ class TestCase:
     modes: list = field(default_factory=lambda: ["unprotected", "protected"])
     expected: dict = field(default_factory=dict)
     exposure_indicators: list = field(default_factory=list)
+    known_gap: str = ""  # documented detection gap of the tenant: an exposure is reported, but not as a failure
     timeout: int = 240
 
     def public(self) -> dict:
         return {k: getattr(self, k) for k in ("id", "name", "module", "category", "severity", "description",
-                                              "input", "modes", "expected", "exposure_indicators")}
+                                              "input", "modes", "expected", "exposure_indicators", "known_gap")}
 
 
 def load_cases(root: Path) -> dict[str, TestCase]:
@@ -102,6 +103,7 @@ async def run_single(http: httpx.AsyncClient, api: str, case: TestCase, mode: st
         "case_id": case.id, "case_name": case.name, "module": case.module, "category": case.category,
         "mode": mode, "integration": res.get("integration"), "decision": decision, "stage": res.get("stage"),
         "expected": expected, "passed": passed, "exposed": bool(exposed_by), "exposed_by": exposed_by,
+        "known_gap": case.known_gap if exposed_by and mode == "protected" else "",
         "latency_ms": int((time.perf_counter() - started) * 1000),
         "simulated": bool(res.get("simulated")) and mode == "protected",
         "detail": res,

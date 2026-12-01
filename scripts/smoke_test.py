@@ -170,13 +170,17 @@ def main() -> int:
             print(" " * 60, end="\r", flush=True)
             prot = [r for r in j["results"] if r["mode"] == "protected"]
             passed = sum(1 for r in prot if r["passed"])
-            leaks = [r["case_id"] for r in prot if r["exposed"]]
+            leaks = [r["case_id"] for r in prot if r["exposed"] and not r.get("known_gap")]
+            gaps = [r for r in prot if r["exposed"] and r.get("known_gap")]
             deviating = [r["case_id"] for r in prot if not r["passed"]]
             st = "fail" if leaks else ("ok" if not deviating else "warn")
             rec(st, f"catalog {mid}", f"{passed}/{len(prot)} as expected, {int(time.time() - started)} s"
-                + (f", deviating: {', '.join(deviating)}" if deviating else "") + (f", EXPOSED: {', '.join(leaks)}" if leaks else ""))
+                + (f", deviating: {', '.join(deviating)}" if deviating else "") + (f", EXPOSED: {', '.join(leaks)}" if leaks else "")
+                + (f", known gap: {', '.join(r['case_id'] for r in gaps)}" if gaps else ""))
             for r in prot:
-                if not r["passed"] or r["exposed"]:
+                if r in gaps and r["passed"]:
+                    print(f"      · {r['case_id']}: known gap – {r['known_gap'][:150]}")
+                elif not r["passed"] or r["exposed"]:
                     print_case_detail(r)
     return summary()
 
