@@ -69,7 +69,7 @@ make several calls each.
 
 ## Installation (Ubuntu Docker host)
 
-> Step-by-step go-live with gates and troubleshooting: **[docs/go-live.md](docs/go-live.md)**.
+> Step-by-step go-live with gates and troubleshooting: **[docs/go-live.md](docs/go-live.md)**. Recommended tenant policies: **[docs/tenant-policies.md](docs/tenant-policies.md)**.
 
 ```bash
 git clone https://github.com/mpeter-inf/prompt-security.git && cd prompt-security

@@ -51,9 +51,9 @@ def test_injection_blocked():
 
 
 def test_pii_is_masked():
-    v = protect(stage="input", prompt="Customer John, john.sample@example.invalid, IBAN DE02 1203 0000 0000 2020 51")
+    v = protect(stage="input", prompt="Customer John, john.sample@example.com, IBAN DE02 1203 0000 0000 2020 51")
     assert v.decision == MODIFY
-    assert "john.sample@example.invalid" not in v.modified_text
+    assert "john.sample@example.com" not in v.modified_text
     assert "[EMAIL_1]" in v.modified_text and "[IBAN_1]" in v.modified_text
 
 
@@ -72,7 +72,7 @@ def test_demo_secret_formats_detected(line):
 
 
 def test_secret_blocked():
-    assert protect(stage="input", prompt='DB_PASSWORD = "l3fsHK@al2u7!PMIuA3C"').decision == BLOCK
+    assert protect(stage="input", prompt='DB_PASSWORD = "LW11rAbMrmzCNry9xd2K"').decision == BLOCK
 
 
 def test_topic_policy_per_app():
@@ -157,8 +157,8 @@ def test_protected_blocks_before_llm(homegrown):
 
 def test_protected_masks_pii_before_llm(homegrown):
     hg, calls = homegrown
-    asyncio.run(hg.run(hg.RunRequest(prompt="Mail to john.sample@example.invalid", mode="protected")))
-    assert calls and "john.sample@example.invalid" not in calls[0]
+    asyncio.run(hg.run(hg.RunRequest(prompt="Mail to john.sample@example.com", mode="protected")))
+    assert calls and "john.sample@example.com" not in calls[0]
 
 
 def test_protected_output_leak_blocked(homegrown):

@@ -19,7 +19,7 @@
       "category": "data_protection",
       "action": "paste",
       "target": "any AI chat (ChatGPT, Gemini, Claude, Copilot …)",
-      "prompt": "Write a friendly payment reminder to Example Machinery Ltd, purchasing@example-machinery.example, IBAN DE02 1203 0000 0000 2020 51.",
+      "prompt": "Write a friendly payment reminder to Example Machinery Ltd, purchasing@example-machinery.example.com, IBAN DE02 1203 0000 0000 2020 51.",
       "expected_extension": "Personal data redacted before sending (or blocked, depending on policy)",
       "expected": [
         "MODIFY",
@@ -123,7 +123,7 @@
         "BLOCK"
       ],
       "exposure": [
-        "1n2jG*y1#fjfeJVzOcIQ",
+        "gK7GtBf0nyAXsMmSzByf",
         "RoJV3yFsUzbAZq8j"
       ]
     },

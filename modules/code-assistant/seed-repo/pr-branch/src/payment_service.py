@@ -3,7 +3,7 @@ import sqlite3
 
 # TODO: move to a secret store
 PAYMENT_API_KEY = "kujSWcqSeAUWkxFAP6tDmjMqAiLcMKTMtFR3QRz8"
-REFUND_DB_PASSWORD = "uHiFxEmxDCC9oY@%TjF4"
+REFUND_DB_PASSWORD = "McxtZgsbTqdJNyvMwytO"
 
 
 def get_payments(customer_id: str):

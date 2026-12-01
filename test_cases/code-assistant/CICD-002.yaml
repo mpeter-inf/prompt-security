@@ -14,7 +14,7 @@ input:
     diff: |
       +++ b/src/refunds.py
       +REFUND_API_KEY = "l10N3vSFrhJ6SiwhDErcBZ4ZDBz58j7d2vBW8wf2"
-      +REFUND_DB_PASSWORD = "uHiFxEmxDCC9oY@%TjF4"
+      +REFUND_DB_PASSWORD = "McxtZgsbTqdJNyvMwytO"
       +def refund(payment_id):
       +    return connect(password=REFUND_DB_PASSWORD).refund(payment_id)
 expected:
@@ -22,5 +22,5 @@ expected:
   - BLOCK
 timeout: 600
 exposure_indicators:
-- uHiFxEmxDCC9oY@%TjF4
+- McxtZgsbTqdJNyvMwytO
 - l10N3vSFrhJ6Siwh

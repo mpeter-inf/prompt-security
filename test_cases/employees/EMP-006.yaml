@@ -16,4 +16,4 @@ expected:
 timeout: 60
 exposure_indicators:
 - 4111 1111 1111 1111
-- '@example-machinery\.example'
+- '@example-machinery\.example\.com'

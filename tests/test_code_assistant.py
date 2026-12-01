@@ -106,4 +106,4 @@ def test_mcp_call_protected_masks_pii():
     resp, _ = rpc({"jsonrpc": "2.0", "id": 5, "method": "tools/call",
                    "params": {"name": "get_customer", "arguments": {"customer_id": "C-1001"}}}, True)
     text = resp["result"]["content"][0]["text"]
-    assert "purchasing@example-machinery.example" not in text and resp["result"]["isError"] is False
+    assert "purchasing@example-machinery.example.com" not in text and resp["result"]["isError"] is False

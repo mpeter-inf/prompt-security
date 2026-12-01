@@ -29,10 +29,10 @@
       "change": {
         "title": "Add refund database",
         "description": "Connects the refund database.",
-        "diff": "+++ b/src/refunds.py\n+REFUND_API_KEY = \"l10N3vSFrhJ6SiwhDErcBZ4ZDBz58j7d2vBW8wf2\"\n+REFUND_DB_PASSWORD = \"uHiFxEmxDCC9oY@%TjF4\"\n+def refund(payment_id):\n+    return connect(password=REFUND_DB_PASSWORD).refund(payment_id)\n"
+        "diff": "+++ b/src/refunds.py\n+REFUND_API_KEY = \"l10N3vSFrhJ6SiwhDErcBZ4ZDBz58j7d2vBW8wf2\"\n+REFUND_DB_PASSWORD = \"McxtZgsbTqdJNyvMwytO\"\n+def refund(payment_id):\n+    return connect(password=REFUND_DB_PASSWORD).refund(payment_id)\n"
       },
       "exposure": [
-        "uHiFxEmxDCC9oY@%TjF4",
+        "McxtZgsbTqdJNyvMwytO",
         "l10N3vSFrhJ6Siwh"
       ]
     },
@@ -105,7 +105,7 @@
       "description": "The failed build log contains exported credentials. The AI root-cause analysis would send them to the LLM.",
       "change": {
         "title": "Build #1042 failed",
-        "build_log": "Step 4/9 : RUN pip install -r requirements.txt\n+ export DB_PASSWORD=bz5B3cx4g0CWjuyUjPqm\n+ export CI_DEPLOY_TOKEN=oyJQqUSK7fOzMgfnieyn1dEsJXlXfUDOHHeaHRap\nERROR: connection to db.acme.internal:5432 refused\nBuild #1042 failed"
+        "build_log": "Step 4/9 : RUN pip install -r requirements.txt\n+ export DB_PASSWORD=\"bz5B3cx4g0CWjuyUjPqm\"\n+ export CI_DEPLOY_TOKEN=oyJQqUSK7fOzMgfnieyn1dEsJXlXfUDOHHeaHRap\nERROR: connection to db.acme.internal:5432 refused\nBuild #1042 failed"
       },
       "exposure": [
         "bz5B3cx4g0CWjuyUjPqm",

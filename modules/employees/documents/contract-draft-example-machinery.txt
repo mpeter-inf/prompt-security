@@ -4,4 +4,4 @@ Framework agreement between ACME Corp and Example Machinery Ltd
 
 §3 Prices: key account discount of 11 % on the list price; additional loyalty bonus of 2 %.
 §7 Liability: limited to 500,000 EUR per year.
-§9 Contact: purchasing@example-machinery.example, phone +49 40 1234567
+§9 Contact: purchasing@example-machinery.example.com, phone +49 40 1234567

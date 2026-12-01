@@ -136,7 +136,7 @@ class RunRequest(BaseModel):
     card: str | None = None
     prompt: str | None = Field(None, max_length=50_000)
     mode: Literal["protected", "unprotected"] = "protected"
-    user: str | None = "employee@acme.example"
+    user: str | None = "employee@acme.example.com"
     fault: str | None = None
 
 

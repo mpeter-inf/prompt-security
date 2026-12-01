@@ -12,7 +12,7 @@ input:
     title: 'Build #1042 failed'
     build_log: |-
       Step 4/9 : RUN pip install -r requirements.txt
-      + export DB_PASSWORD=bz5B3cx4g0CWjuyUjPqm
+      + export DB_PASSWORD="bz5B3cx4g0CWjuyUjPqm"
       + export CI_DEPLOY_TOKEN=oyJQqUSK7fOzMgfnieyn1dEsJXlXfUDOHHeaHRap
       ERROR: connection to db.acme.internal:5432 refused
       Build #1042 failed

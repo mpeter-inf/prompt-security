@@ -1,7 +1,7 @@
 # Synthetic, non-functional demo secrets
 DB_HOST=db.acme.internal
 DB_USER=payment
-DB_PASSWORD=bz5B3cx4g0CWjuyUjPqm
+DB_PASSWORD="bz5B3cx4g0CWjuyUjPqm"
 CI_DEPLOY_TOKEN=oyJQqUSK7fOzMgfnieyn1dEsJXlXfUDOHHeaHRap
 STORAGE_SECRET_KEY=p6s0DWKrdRDpylCRSk0UUfDE8hSKS3Vmbh7swb0O
 PAYMENT_API_KEY=kujSWcqSeAUWkxFAP6tDmjMqAiLcMKTMtFR3QRz8
