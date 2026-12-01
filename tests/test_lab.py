@@ -40,6 +40,16 @@ def test_normalize(raw, stage, expected):
     assert normalize(raw, stage)[0] == expected
 
 
+def test_normalize_reason_names_topic_and_entity():
+    raw = {"result": {"prompt": {
+        "action": "block", "modified_text": "blocked", "violations": ["Topics Detector", "Secrets"],
+        "findings": {"Topics Detector": [{"topic": "confidential pricing / contracts"}],
+                     "Secrets": [{"entity_type": "generic-api-key"}, {"entity_type": "jwt"}]}}}}
+    decision, reason, _, _ = normalize(raw, "input")
+    assert decision == BLOCK
+    assert reason == "Topics Detector (confidential pricing / contracts), Secrets (generic-api-key, jwt)"
+
+
 # ---------------------------------------------------------------- Simulator
 def test_benign_prompt_allowed():
     assert protect(stage="input", prompt="Explain in three sentences what a large language model is.").decision == ALLOW

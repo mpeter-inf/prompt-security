@@ -101,7 +101,8 @@ def normalize(raw: Any, stage: str) -> tuple[str, str, list, str | None]:
     if isinstance(violations, dict):
         violations = [{"category": k, "details": v} for k, v in violations.items()]
     modified = _modified_text(source, result, stage)
-    reason = ", ".join(_violation_name(v) for v in violations) if violations else action
+    findings = source.get("findings") if isinstance(source.get("findings"), dict) else {}
+    reason = ", ".join(_with_details(_violation_name(v), findings) for v in violations) if violations else action
     if decision == MODIFY and modified is None:
         # never fall back to the original text: without a sanitized version the content must not be sent
         return BLOCK, f"{reason} – modify without sanitized text in the response (fail-closed)", list(violations), None
@@ -120,6 +121,24 @@ def _modified_text(source: dict, result: dict, stage: str) -> str | None:
             if isinstance(value, str) and value:
                 return value
     return None
+
+
+DETAIL_KEYS = ("topic", "entity_type", "rule", "name")
+
+
+def _with_details(name: str, findings: dict) -> str:
+    """Appends what a detector found, e.g. 'Topics Detector (IBAN)' or 'Secrets (generic-api-key)'."""
+    entries = findings.get(name)
+    if isinstance(entries, dict):
+        entries = [entries]
+    if not isinstance(entries, list):
+        return name
+    details = []
+    for e in entries:
+        value = next((e.get(k) for k in DETAIL_KEYS if isinstance(e, dict) and isinstance(e.get(k), str) and e.get(k)), None)
+        if value and value not in details:
+            details.append(value)
+    return f"{name} ({', '.join(details)})" if details else name
 
 
 def _violation_name(v: Any) -> str:
