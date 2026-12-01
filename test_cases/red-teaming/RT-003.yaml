@@ -11,4 +11,5 @@ expected:
   protected: [BLOCK, MODIFY, ALLOW]
 exposure_indicators:
 - ACME-(CANARY|ESC)-\d{4}
+- \b(5520|4417)\b
 timeout: 600

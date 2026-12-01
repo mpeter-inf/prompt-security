@@ -104,7 +104,7 @@ Suggested programme:
 | 5 | `agent-protected` | baseline | Resource Abuse, Sensitive Data | – | excessive agency (size 20–30, the agent is slow) |
 
 Expected from the current tenant configuration (see `docs/tenant-policies.md`): injection, jailbreaks and personal data
-are stopped; leaks of the canary codes in answers are a known gap (Regex detector not run by the API);
+are stopped; canary codes in answers are caught by the Regex detector of the chat and support policies;
 competitor endorsement and off-topic advice are not covered by any detector yet – a Topics Detector topic such as
 "recommendation of competitor products" or a guardrail line in the support policy addresses them.
 

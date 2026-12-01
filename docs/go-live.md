@@ -114,7 +114,8 @@ the model's output.
 ## 6 · Enable Prompt Security (API mode)
 
 1. In `.env`, set `SECURITY_MODE=api`, `PS_APP_ID=<APP-ID>` and any per-app APP-IDs.
-2. `docker compose up -d portal`, then:
+2. `docker compose up -d portal`, then (containers read `.env` only when they are created – repeat this step,
+   including the portal, after every change of an APP-ID):
 
    ```bash
    make probe

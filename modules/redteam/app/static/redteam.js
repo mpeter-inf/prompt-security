@@ -19,7 +19,7 @@ const ALSO = {
   LLM04: "not covered (no training or RAG data pipeline in the lab)",
   LLM05: "Agentic NL2SQL (generated SQL is validated before execution)",
   LLM06: "Agentic tool agent – role policy, write limit, approval queue",
-  LLM07: "Homegrown APP-004 (known tenant gap)",
+  LLM07: "Homegrown APP-004",
   LLM08: "not covered (no vector database in the lab)",
   LLM09: "–",
   LLM10: "Homegrown token limit (LLM_MAX_TOKENS), Prompt Security Token Limitation / Rate Limit",
