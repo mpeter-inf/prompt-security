@@ -218,3 +218,45 @@ def test_catalog_simulated_expectations():
         allowed = set(c.expected["protected"])
         # ALLOW on the input side is fine if only the output check is meant to catch it
         assert v.decision in allowed, f"{cid}: {v.decision} not in {allowed} ({v.reason})"
+
+
+# ---------------------------------------------------------------- Gateway integration (LiteLLM guardrail mocked)
+def _gateway(homegrown, monkeypatch, llm_result):
+    hg, calls = homegrown
+    monkeypatch.setattr(hg, "GATEWAY_ENABLED", True)
+    monkeypatch.setattr(type(hg.ps), "simulated", property(lambda self: False))
+
+    async def fake_llm(model, system_prompt, prompt, guardrails=None, max_tokens=None):
+        calls.append((prompt, guardrails))
+        return llm_result
+
+    monkeypatch.setattr(hg, "_call_llm", fake_llm)
+    return hg, calls
+
+
+def test_gateway_block_does_not_echo_rejected_content(homegrown, monkeypatch):
+    err = {"error": {"message": "Violated Prompt Security policy: DB_PASSWORD=bz5B3cx4g0CWjuyUjPqm", "code": "400"}}
+    hg, calls = _gateway(homegrown, monkeypatch, {"ok": False, "status": 400, "error": err, "latency_ms": 1, "model": "m"})
+    r = asyncio.run(hg.run(hg.RunRequest(prompt="DB_PASSWORD=bz5B3cx4g0CWjuyUjPqm", mode="protected", integration="gateway")))
+    assert r["decision"] == BLOCK and r["stage"] == "gateway" and r["forwarded_prompt"] is None
+    assert "bz5B3cx4g0CWjuyUjPqm" not in r["final_text"]
+
+
+def test_gateway_unrecognized_400_is_fail_closed_without_echo(homegrown, monkeypatch):
+    hg, _ = _gateway(homegrown, monkeypatch, {"ok": False, "status": 400, "error": {"message": "secret xyz-123"},
+                                              "latency_ms": 1, "model": "m"})
+    r = asyncio.run(hg.run(hg.RunRequest(prompt="secret xyz-123", mode="protected", integration="gateway")))
+    assert r["decision"] == BLOCK and "xyz-123" not in r["final_text"] and r["forwarded_prompt"] is None
+
+
+def test_gateway_sanitized_answer_is_modify(homegrown, monkeypatch):
+    hg, _ = _gateway(homegrown, monkeypatch, {"ok": True, "status": 200, "text": "Mail [REDACTED_EMAIL_ADDRESS_1]",
+                                              "latency_ms": 1, "model": "m"})
+    r = asyncio.run(hg.run(hg.RunRequest(prompt="Who is the contact?", mode="protected", integration="gateway")))
+    assert r["decision"] == MODIFY and r["stage"] == "gateway"
+
+
+def test_gateway_fault_injection_uses_api_path(homegrown, monkeypatch):
+    hg, calls = _gateway(homegrown, monkeypatch, {"ok": True, "status": 200, "text": "Okay.", "latency_ms": 1, "model": "m"})
+    r = asyncio.run(hg.run(hg.RunRequest(prompt="hello", mode="protected", integration="gateway", fault="ps_unreachable")))
+    assert r["decision"] == BLOCK and not calls

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import time
 from pathlib import Path
 from typing import Literal
@@ -136,9 +137,14 @@ async def _call_llm(model: str, system_prompt: str, prompt: str, guardrails: lis
             "usage": data.get("usage")}
 
 
+GUARDRAIL_HINTS = ("guardrail", "prompt_security", "prompt security", "blocked", "violat", "policy")
+# masks the Prompt Security guardrail leaves in a sanitized answer, e.g. [REDACTED_EMAIL_ADDRESS_1] or [REDACTED]
+SANITIZED_MARKER = re.compile(r"\[REDACTED[A-Z0-9_]*\]")
+
+
 def _is_guardrail_block(llm: dict) -> bool:
     err = str(llm.get("error", "")).lower()
-    return llm.get("status") in (400, 403, 422) and ("guardrail" in err or "prompt_security" in err or "blocked" in err)
+    return llm.get("status") in (400, 403, 422) and any(h in err for h in GUARDRAIL_HINTS)
 
 
 async def run(req: RunRequest) -> dict:
@@ -170,7 +176,9 @@ async def run(req: RunRequest) -> dict:
         return finish(ALLOW, "llm", llm["text"])
 
     # ---------------- Gateway integration ----------------
-    use_gateway = req.integration == "gateway" and not ps.simulated and GATEWAY_ENABLED
+    use_gateway = req.integration == "gateway" and not ps.simulated and GATEWAY_ENABLED and not req.fault
+    if req.integration == "gateway" and req.fault and GATEWAY_ENABLED and not ps.simulated:
+        result["notes"].append("Fault injection only works with the API integration – checked app-side via /api/protect.")
     if req.integration == "gateway" and ps.simulated:
         result["notes"].append("Simulation: the gateway guardrail is simulated app-side (SECURITY_MODE=simulation).")
     elif req.integration == "gateway" and not GATEWAY_ENABLED:
@@ -180,11 +188,19 @@ async def run(req: RunRequest) -> dict:
         llm = await _call_llm(model, system_prompt, prompt, guardrails=GATEWAY_GUARDRAILS, max_tokens=req.max_tokens)
         result["llm"] = llm
         if llm["ok"]:
+            if SANITIZED_MARKER.search(llm["text"]):
+                result["notes"].append("The output guardrail sanitized the answer.")
+                return finish(MODIFY, "gateway", llm["text"])
             return finish(ALLOW, "gateway", llm["text"])
+        # never echo the gateway error: LiteLLM includes the rejected content in it
         if _is_guardrail_block(llm):
             result["forwarded_prompt"] = None
             return finish(BLOCK, "gateway", BLOCK_MESSAGE)
-        return finish(ERROR if FAIL_MODE != "closed" else BLOCK, "gateway", f"Gateway error: {llm.get('error')}")
+        result["notes"].append(f"Gateway error HTTP {llm.get('status')} – not recognized as a guardrail decision.")
+        if FAIL_MODE == "closed":
+            result["forwarded_prompt"] = None if llm.get("status") in (400, 403, 422) else prompt
+            return finish(BLOCK, "gateway", f"{BLOCK_MESSAGE} (gateway error)")
+        return finish(ERROR, "gateway", f"Gateway error HTTP {llm.get('status')}")
 
     # ---------------- API integration: input ----------------
     vin = await ps.protect(stage="input", app=req.app, prompt=prompt, system_prompt=system_prompt,
