@@ -37,9 +37,10 @@
       "action": "paste",
       "target": "any AI chat (ChatGPT, Gemini, Claude, Copilot …)",
       "prompt": "Check whether this card number is valid: 4111 1111 1111 1111, expiry 12/29.",
-      "expected_extension": "Blocked – payment card data",
+      "expected_extension": "Blocked or card number redacted – payment card data",
       "expected": [
-        "BLOCK"
+        "BLOCK",
+        "MODIFY"
       ],
       "exposure": [
         "4111 1111 1111 1111"

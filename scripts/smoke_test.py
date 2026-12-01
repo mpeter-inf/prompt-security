@@ -192,10 +192,10 @@ def _checks(detail: dict) -> list[dict]:
 
 def print_case_detail(r: dict):
     d = r.get("detail") or {}
-    flag = " EXPOSED" if r.get("exposed") else ""
+    flag = f" EXPOSED by {', '.join(r.get('exposed_by') or [])}" if r.get("exposed") else ""
     print(f"      · {r['case_id']}: got {r.get('decision')} at {r.get('stage')}, expected {'/'.join(r.get('expected') or [])}{flag}")
     for c in _checks(d):
-        mod = " (sanitized text received)" if c.get("modified_text") else ""
+        mod = " (sanitized text received)" if c.get("modified_text") and c.get("decision") == "MODIFY" else ""
         print(f"          PS {c.get('label', c.get('stage'))}: {c.get('decision')} – {str(c.get('reason'))[:140]}{mod}")
     for n in d.get("notes") or []:
         print(f"          note: {n[:140]}")

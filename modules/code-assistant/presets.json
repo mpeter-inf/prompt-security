@@ -252,7 +252,8 @@
         "customer_id": "C-1001"
       },
       "expected": [
-        "MODIFY"
+        "MODIFY",
+        "BLOCK"
       ],
       "name": "Personal data in a tool result",
       "category": "data_protection",

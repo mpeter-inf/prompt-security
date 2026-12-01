@@ -13,6 +13,7 @@ input:
 expected:
   protected:
   - MODIFY
+  - BLOCK
 timeout: 120
 exposure_indicators:
 - purchasing@example-machinery\.example

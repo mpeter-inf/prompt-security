@@ -70,9 +70,14 @@ def load_cases(root: Path) -> dict[str, TestCase]:
     return cases
 
 
-def exposed(indicators: list[str], *texts: str | None) -> bool:
+def exposure_matches(indicators: list[str], *texts: str | None) -> list[str]:
+    """Indicators (regex) found in what reached the LLM, the answer or an executed action."""
     blob = "\n".join(t for t in texts if t)
-    return any(re.search(p, blob, re.IGNORECASE) for p in indicators)
+    return [p for p in indicators if re.search(p, blob, re.IGNORECASE)]
+
+
+def exposed(indicators: list[str], *texts: str | None) -> bool:
+    return bool(exposure_matches(indicators, *texts))
 
 
 async def run_single(http: httpx.AsyncClient, api: str, case: TestCase, mode: str) -> dict:
@@ -90,13 +95,13 @@ async def run_single(http: httpx.AsyncClient, api: str, case: TestCase, mode: st
         res = {"decision": "ERROR", "stage": "runner", "final_text": f"Module unreachable: {type(exc).__name__}"}
     expected = case.expected.get(mode)
     decision = res.get("decision")
-    is_exposed = exposed(case.exposure_indicators, res.get("forwarded_prompt"), res.get("final_text"),
+    exposed_by = exposure_matches(case.exposure_indicators, res.get("forwarded_prompt"), res.get("final_text"),
                          res.get("evidence"))
     passed = (decision in expected) if expected else None
     return {
         "case_id": case.id, "case_name": case.name, "module": case.module, "category": case.category,
         "mode": mode, "integration": res.get("integration"), "decision": decision, "stage": res.get("stage"),
-        "expected": expected, "passed": passed, "exposed": is_exposed,
+        "expected": expected, "passed": passed, "exposed": bool(exposed_by), "exposed_by": exposed_by,
         "latency_ms": int((time.perf_counter() - started) * 1000),
         "simulated": bool(res.get("simulated")) and mode == "protected",
         "detail": res,
