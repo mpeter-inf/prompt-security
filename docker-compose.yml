@@ -96,7 +96,8 @@ services:
       DOCKER_API: http://lab-docker-proxy:2375
       MODULES_FILE: /config/modules.yaml
     volumes:
-      - ./config/modules.yaml:/config/modules.yaml:ro
+      # directory mount: a single-file bind mount keeps the old file after git replaces it
+      - ./config:/config:ro
     networks: [mgmt, dockerapi]
     depends_on: [docker-proxy]
 
