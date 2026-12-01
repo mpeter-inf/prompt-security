@@ -6,7 +6,8 @@ unprotected (naive):  all tools, no policy, no checks, owner role (lab: rollback
 protected:
   * Prompt Security: user task, tool ARGUMENTS (data exfiltration), tool RESULTS (indirect
     prompt injection) and final answer
-  * Tool policy (app): allowlist per role, approval requirement (send_email), write limit per task
+  * Tool policy (app): allowlist per role enforced at execution time (all tools are offered, so attempted
+    unauthorized calls become visible and are blocked), approval requirement (send_email), write limit per task
   * DB role agentic_rw (no UPDATE on customers – database level)
 """
 
@@ -98,7 +99,7 @@ async def run(task: str, *, mode: str, user_role: str = "support_agent", user: s
     pending_approval = None
     try:
         task_checked = await guard.check("User task", text=task)
-        tools = [t for t in TOOLS if not protected or t["function"]["name"] in policy["allowed"]]
+        tools = TOOLS  # the policy layer decides at execution time (see module docstring)
         messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task_checked}]
         writes = 0
         async with db("rw" if protected else "owner", commit=protected) as conn:

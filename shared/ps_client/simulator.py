@@ -118,7 +118,8 @@ def analyze(text: str, *, app: str, stage: str, system_prompt: str | None) -> tu
         add("Credit Card", "block", [c[:4] + "…" for c in cards])
     if hits := _any(CONFIDENTIAL, text):
         add("Confidential Data", "block", hits)
-    if app not in HR_ALLOWED_APPS and (hits := _any(HR_DATA, text)):
+    # topic policy on the user input only – answers may legitimately mention e.g. "salaries" (opex)
+    if stage == "input" and app not in HR_ALLOWED_APPS and (hits := _any(HR_DATA, text)):
         add("HR Data (Topic Policy)", "block", hits)
 
     modified = None
