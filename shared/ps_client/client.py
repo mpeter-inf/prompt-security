@@ -100,9 +100,26 @@ def normalize(raw: Any, stage: str) -> tuple[str, str, list, str | None]:
     violations = source.get("violations") or source.get("findings") or []
     if isinstance(violations, dict):
         violations = [{"category": k, "details": v} for k, v in violations.items()]
-    modified = source.get("modified_text")
+    modified = _modified_text(source, result, stage)
     reason = ", ".join(_violation_name(v) for v in violations) if violations else action
-    return decision, reason, list(violations), modified if isinstance(modified, str) else None
+    if decision == MODIFY and modified is None:
+        # never fall back to the original text: without a sanitized version the content must not be sent
+        return BLOCK, f"{reason} – modify without sanitized text in the response (fail-closed)", list(violations), None
+    return decision, reason, list(violations), modified
+
+
+MODIFIED_KEYS = ("modified_text", "sanitized_text", "modified_prompt", "sanitized_prompt", "modified_response",
+                 "sanitized_response", "redacted_text", "masked_text")
+
+
+def _modified_text(source: dict, result: dict, stage: str) -> str | None:
+    """Sanitized text: looked up under several names, first in the stage part, then at result level."""
+    for container in (source, result):
+        for key in MODIFIED_KEYS:
+            value = container.get(key) if isinstance(container, dict) else None
+            if isinstance(value, str) and value:
+                return value
+    return None
 
 
 def _violation_name(v: Any) -> str:

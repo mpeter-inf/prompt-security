@@ -214,6 +214,7 @@ services:
       LITELLM_URL: http://lab-litellm:4000
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY must be set in .env}
       DEFAULT_MODEL: ${DEFAULT_MODEL:-ollama-qwen}
+      LITELLM_CONFIG: ${LITELLM_CONFIG:-config.yaml}
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-256}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-300}
     volumes:

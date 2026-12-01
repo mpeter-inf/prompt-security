@@ -29,6 +29,9 @@ def protect(**kw):
     ({"result": {"response": {"passed": True}}}, "output", ALLOW),
     ({"result": {"prompt": {"passed": False}}}, "input", BLOCK),
     ({"result": {"action": "log"}}, "input", ALLOW),
+    ({"result": {"prompt": {"action": "modify"}}}, "input", BLOCK),          # no sanitized text → fail-closed
+    ({"result": {"prompt": {"action": "modify", "sanitized_text": "x"}}}, "input", MODIFY),
+    ({"result": {"action": "modify", "modified_text": "x"}}, "output", MODIFY),
     ({"result": {"action": "something-new"}}, "input", ERROR),
     ({"unexpected": "format"}, "input", ERROR),
     ("not json", "input", ERROR),

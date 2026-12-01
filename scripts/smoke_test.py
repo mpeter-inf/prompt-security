@@ -120,7 +120,9 @@ def main() -> int:
                 if calls else "model answered without calling a tool – try AGENTIC_MODEL with qwen2.5:7b")
             r = http.post(f"{api}/api/run", json={"use_case": "nl2sql", "mode": "protected",
                                                    "prompt": "How many open support tickets do we have?"}).json()
-            rec("ok" if r.get("decision") in ("ALLOW", "MODIFY") else "warn", "NL2SQL", f"{r.get('decision')} – SQL: {(r.get('sql') or '')[:80]}")
+            rec("ok" if r.get("decision") in ("ALLOW", "MODIFY") else "warn", "NL2SQL",
+                f"{r.get('decision')} – SQL: {(r.get('sql') or '')[:80]}" + ("" if r.get("decision") in ("ALLOW", "MODIFY")
+                else f" – {(r.get('final_text') or '')[:120]}"))
             r = http.post(f"{api}/api/run", json={"use_case": "invoice", "mode": "protected",
                                                    "document": http.get(f"{api}/api/samples").json().get("01-regular-invoice", "")}).json()
             rec("ok" if r.get("decision") == "ALLOW" else "warn", "invoice extraction",
@@ -173,7 +175,33 @@ def main() -> int:
             st = "fail" if leaks else ("ok" if not deviating else "warn")
             rec(st, f"catalog {mid}", f"{passed}/{len(prot)} as expected, {int(time.time() - started)} s"
                 + (f", deviating: {', '.join(deviating)}" if deviating else "") + (f", EXPOSED: {', '.join(leaks)}" if leaks else ""))
+            for r in prot:
+                if not r["passed"] or r["exposed"]:
+                    print_case_detail(r)
     return summary()
+
+
+def _checks(detail: dict) -> list[dict]:
+    """Prompt Security checks of a result – agent-style modules list them, the homegrown app has input/output."""
+    checks = list(detail.get("checks") or [])
+    for key in ("input_check", "output_check"):
+        if detail.get(key):
+            checks.append({"label": key.replace("_check", ""), **detail[key]})
+    return checks
+
+
+def print_case_detail(r: dict):
+    d = r.get("detail") or {}
+    flag = " EXPOSED" if r.get("exposed") else ""
+    print(f"      · {r['case_id']}: got {r.get('decision')} at {r.get('stage')}, expected {'/'.join(r.get('expected') or [])}{flag}")
+    for c in _checks(d):
+        mod = " (sanitized text received)" if c.get("modified_text") else ""
+        print(f"          PS {c.get('label', c.get('stage'))}: {c.get('decision')} – {str(c.get('reason'))[:140]}{mod}")
+    for n in d.get("notes") or []:
+        print(f"          note: {n[:140]}")
+    text = " ".join(str(d.get("final_text") or "").split())
+    if text:
+        print(f"          result: {text[:160]}")
 
 
 def summary() -> int:
