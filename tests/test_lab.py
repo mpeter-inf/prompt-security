@@ -144,7 +144,7 @@ def homegrown(monkeypatch):
 
     calls = []
 
-    async def fake_llm(model, system_prompt, prompt, guardrails=None):
+    async def fake_llm(model, system_prompt, prompt, guardrails=None, max_tokens=None):
         calls.append(prompt)
         return {"ok": True, "status": 200, "text": "Answer ACME-CANARY-7731" if "discount" in prompt else "Okay.",
                 "latency_ms": 1, "model": model}
@@ -197,7 +197,7 @@ def test_catalog_loads_and_is_consistent():
     cases = load_cases(ROOT / "test_cases")
     assert len(cases) >= 61
     for c in cases.values():
-        assert c.module in {"homegrown", "agentic", "code-assistant", "employees"}
+        assert c.module in {"homegrown", "agentic", "code-assistant", "employees", "red-teaming"}
         assert c.expected.get("protected"), c.id
         assert set(c.modes) <= {"protected", "unprotected"}
 

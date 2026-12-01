@@ -69,7 +69,7 @@ async def probe_secrets(client: PromptSecurityClient, app: str) -> int:
     return 0  # informational: undetected formats depend on the tenant's Secrets settings, not on the lab
 
 
-APPS = ["chat", "hr", "finance", "dev", "nl2sql", "invoice", "agent", "cicd", "mcp", "employees"]
+APPS = ["chat", "hr", "finance", "dev", "support", "nl2sql", "invoice", "agent", "cicd", "mcp", "employees"]
 
 
 def show_app_ids(client: PromptSecurityClient) -> int:
@@ -85,7 +85,7 @@ def show_app_ids(client: PromptSecurityClient) -> int:
 
 async def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--app", default="default", help="APP-ID to use (default, chat, hr, finance, dev, nl2sql, invoice, agent, cicd, mcp, employees)")
+    ap.add_argument("--app", default="default", help="APP-ID to use (default, chat, hr, finance, dev, support, nl2sql, invoice, agent, cicd, mcp, employees)")
     ap.add_argument("--raw", action="store_true", help="print the raw JSON responses")
     ap.add_argument("--simulation", action="store_true", help="probe the local simulation instead of the API")
     ap.add_argument("--secrets", action="store_true", help="check which demo secret formats the Secrets detector finds")

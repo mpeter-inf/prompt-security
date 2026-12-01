@@ -6,7 +6,7 @@
 #   Example (Ubuntu Docker host, all demo subdomains as SAN):
 #   ./pki/scripts/02-create-key-csr.sh demo demo.worklabs-acme.de portal.worklabs-acme.de chat.worklabs-acme.de \
 #       homegrown.worklabs-acme.de agentic.worklabs-acme.de code.worklabs-acme.de git.worklabs-acme.de mcp.worklabs-acme.de \
-#       employees.worklabs-acme.de --ip 10.50.50.10
+#       employees.worklabs-acme.de redteam.worklabs-acme.de --ip 10.50.50.10
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $# -ge 2 ]] || { sed -n '2,10p' "$0"; exit 1; }

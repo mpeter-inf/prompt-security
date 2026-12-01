@@ -48,7 +48,10 @@ modules:
 
   - id: red-teaming
     name: Red Teaming
-    summary: Automated assessments against the lab endpoints (later).
-    protection: –
-    status: later
-    containers: []
+    summary: Target API for Prompt Security Red Teaming (every lab app with and without protection), local scans with an attack library in the same categories and variations, risk score and OWASP Top 10 for LLM mapping.
+    protection: Assessment of the other modules – Prompt Security API / LiteLLM guardrail of the targets
+    status: available
+    containers: [demo-redteam]
+    url: https://redteam.{domain}
+    api: http://demo-redteam:8000
+    test_cases: red-teaming

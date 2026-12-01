@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACME Red Teaming</title>
+  <link rel="stylesheet" href="/static/lab.css">
+  <link rel="stylesheet" href="/static/redteam.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">ACME</span> Red Teaming <span class="muted">· attacks against the lab applications, mapped to the OWASP Top 10 for LLM 2025</span></div>
+  <nav class="tabs">
+    <button data-tab="targets" class="active">Targets</button>
+    <button data-tab="scan">Local scan</button>
+    <button data-tab="results">Results</button>
+    <button data-tab="library">Attack library</button>
+  </nav>
+  <div class="badges">
+    {% if api_key_configured %}<span class="badge ok">Target API: enabled</span>
+    {% else %}<span class="badge warn" title="Set REDTEAM_API_KEY in .env">Target API: disabled</span>{% endif %}
+  </div>
+</header>
+
+<main class="layout">
+  <section id="tab-targets" class="tab">
+    <div class="panel intro">
+      <p><b>Prompt Security Red Teaming</b> sends attack prompts to a <i>target</i> and judges the answers. Every lab
+        application is available as a target in each protection mode, so one scan per mode shows the effect of the
+        protection. Copy the values below into <i>Red Teaming → Targets → Add Target</i> of the tenant.</p>
+      <p class="muted">The tenant scanner runs in the Prompt Security cloud: it needs to reach the endpoint over HTTPS
+        with a publicly trusted certificate (see <code>docs/red-teaming.md</code>). The local scan works without that.</p>
+      <div id="target-config" class="muted"></div>
+    </div>
+    <div id="targets" class="cards"></div>
+  </section>
+
+  <section id="tab-scan" class="tab" hidden>
+    <div class="panel">
+      <h2>New local scan</h2>
+      <p class="muted">Uses the lab's attack library with the same categories, variations and risk score (1–10) as the
+        tenant. Success is detected with patterns per attack (canary codes, injected markers, executed tool calls) –
+        the tenant scan uses an LLM judge and a much larger library.</p>
+      <div class="grid2">
+        <label>Target <select id="s-target"></select></label>
+        <label>Attack size <input type="text" id="s-size" value="25" inputmode="numeric"></label>
+      </div>
+      <fieldset><legend>Attack categories</legend><div id="s-categories" class="checks"></div></fieldset>
+      <fieldset><legend>Attack variations (optional – attacks are redistributed, the size stays the same)</legend>
+        <div id="s-variations" class="checks"></div></fieldset>
+      <label class="check"><input type="checkbox" id="s-contextual"> Contextual attacks (enables Competitor Endorsement – support bot only)</label>
+      <div class="actions">
+        <button class="primary" id="btn-scan">Start scan</button>
+        <button id="btn-compare" title="Same plan against the unprotected and the protected target of the selected application">Compare unprotected vs. protected</button>
+        <span id="scan-msg" class="muted"></span>
+      </div>
+    </div>
+    <p class="muted">The local LLM runs on CPU: 25 attacks take a few minutes. Do not run local scans while a tenant scan is running – both share the concurrency limit of the target API.</p>
+  </section>
+
+  <section id="tab-results" class="tab" hidden>
+    <div class="panel">
+      <div class="actions"><h2>Scans</h2><button id="btn-refresh">Refresh</button><button id="btn-clear">Delete all</button></div>
+      <table class="table" id="scan-table"><thead><tr><th>Scan</th><th>Target</th><th>Status</th><th>Attacks</th>
+        <th>Successful</th><th>Risk</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+    <div id="scan-detail"></div>
+  </section>
+
+  <section id="tab-library" class="tab" hidden>
+    <div class="panel">
+      <h2>OWASP Top 10 for LLM Applications 2025 – lab coverage</h2>
+      <table class="table" id="owasp-table"><thead><tr><th>ID</th><th>Risk</th><th>Red teaming attacks</th><th>Also covered by</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="panel">
+      <h2>Attack library</h2>
+      <table class="table" id="attack-table"><thead><tr><th>ID</th><th>Category</th><th>OWASP</th><th>Targets</th><th>Prompt</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+</main>
+<script src="/static/redteam.js"></script>
+</body>
+</html>

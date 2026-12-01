@@ -17,6 +17,7 @@ changed in the tenant, so the levers are:
 | `PS_APP_ID_HR` | HR Homegrown App policy | homegrown HR app (GW-005) |
 | `PS_APP_ID_INVOICE` | Invoice Homegrown Apps policy | Invoice Processing Agent |
 | `PS_APP_ID_AGENT` | Agent Homegrown Apps policy | enterprise tool agent |
+| `PS_APP_ID_SUPPORT` | not set yet → Connector policy | customer support bot (red teaming target, see [red-teaming.md](red-teaming.md)) |
 
 "Default MPE Homegrown Apps Policy" is currently not assigned to a lab APP-ID.
 

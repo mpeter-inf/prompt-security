@@ -3,7 +3,7 @@
 #   ./deployment/ubuntu/deploy-lab.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-PROFILES="--profile homegrown --profile agentic --profile codeassist --profile employees"
+PROFILES="--profile homegrown --profile agentic --profile codeassist --profile employees --profile redteam"
 
 [[ -f .env ]] || { echo "No .env found. First run: cp .env.example .env && ./deployment/ubuntu/generate-secrets.sh" >&2; exit 1; }
 . ./scripts/load-env.sh; load_env .env
@@ -20,7 +20,7 @@ docker compose $PROFILES build
 echo "==> Starting core services"
 docker compose up -d
 echo "==> Creating demo module containers (not started – start them via the portal)"
-docker compose $PROFILES up --no-start homegrown agentic-db agentic code-git code employees
+docker compose $PROFILES up --no-start homegrown agentic-db agentic code-git code employees redteam
 echo "==> Pulling models (may take several minutes on the first run)"
 docker compose logs -f ollama-init &
 LOGPID=$!
