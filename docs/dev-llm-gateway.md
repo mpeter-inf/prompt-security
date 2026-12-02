@@ -83,9 +83,13 @@ with Copilot versions.
 
 Both cards also work in Copilot Chat with the model `ollama-qwen` (Ollama provider).
 
+Tips for Continue: use the mode **Chat** (not Agent); attach files with `@` → *Files* (the file appears as a chip, typed
+text like `@payment_service.py` is not an attachment) or select code and press `Ctrl+L`.
+
 ## Limits
 
-- CPU inference: 10–30 s per answer, context 4096 tokens (`OLLAMA_CONTEXT_LENGTH`). Use chat and edit, not the agent
-  mode with large file contexts or tool calls.
+- CPU inference: 10–30 s per answer for small prompts. Copilot sends its system prompt and all tool definitions
+  (≈16,600 tokens with tools): set `OLLAMA_CONTEXT_LENGTH=32768` (maximum of qwen2.5) and expect minutes per answer;
+  deselect the tools in Copilot Chat. `OLLAMA_CPUS` = cores − 1 (e.g. 7 of 8); raise `LLM_TIMEOUT` for large prompts.
 - Sanitizing (MODIFY) is not possible in the gateway: LiteLLM rejects such requests – they are reported as blocked.
 - The Prompt agent on the jump host does not see this traffic (internal host, not a cloud AI service).
