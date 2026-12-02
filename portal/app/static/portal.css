@@ -22,3 +22,5 @@ a.button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px sol
 dialog { max-width: min(900px, 92vw); width: 100%; background: var(--surface); color: var(--text); border: 1px solid var(--border);
   border-radius: 10px; }
 dialog::backdrop { background: rgba(0,0,0,.4); }
+.actions .push-right { margin-left: auto; }
+.actions h2 { margin: 0; }
