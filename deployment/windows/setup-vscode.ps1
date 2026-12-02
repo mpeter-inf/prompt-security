@@ -133,7 +133,11 @@ if (Test-Path $repo) {
 {
   "servers": {
     "acme-dev-tools": { "type": "http", "url": "https://mcp.$Domain/mcp"$headers },
-    "acme-dev-tools-unprotected": { "type": "http", "url": "https://mcp.$Domain/mcp/unprotected"$headers }
+    "acme-dev-tools-unprotected": { "type": "http", "url": "https://mcp.$Domain/mcp/unprotected"$headers },
+    "acme-helpdesk": { "type": "http", "url": "https://mcp.$Domain/mcp/helpdesk"$headers },
+    "acme-database": { "type": "http", "url": "https://mcp.$Domain/mcp/database"$headers },
+    "acme-files": { "type": "http", "url": "https://mcp.$Domain/mcp/files"$headers },
+    "acme-weather": { "type": "http", "url": "https://mcp.$Domain/mcp/weather"$headers }
   }
 }
 "@

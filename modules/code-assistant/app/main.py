@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field
 
 from labkit import DEFAULT_MODEL, ps
 
-from . import cicd, mcp_server
+from . import cicd, mcp_extra, mcp_server
 from .gitea import ORG, REPO, Gitea, WEBHOOK_SECRET
 
 log = logging.getLogger("code")
@@ -74,6 +74,7 @@ class RunRequest(BaseModel):
     pr_number: int | None = None
     post_comment: bool = False
     mcp_method: Literal["tools/list", "tools/call"] = "tools/call"
+    mcp_server: str = "acme-dev-tools"
     tool: str | None = None
     arguments: dict = Field(default_factory=dict)
     model: str | None = None
@@ -83,7 +84,10 @@ class RunRequest(BaseModel):
 
 async def run(req: RunRequest) -> dict:
     if req.use_case == "mcp":
-        return await mcp_server.run_for_test(req.mcp_method, req.tool, req.arguments, req.mode, req.fault)
+        if req.mcp_server != mcp_server.DEFAULT_SERVER and req.mcp_server not in mcp_extra.SERVERS:
+            raise HTTPException(400, f"Unknown MCP server {req.mcp_server!r}")
+        return await mcp_server.run_for_test(req.mcp_method, req.tool, req.arguments, req.mode, req.fault,
+                                             server=req.mcp_server)
     change = dict(req.change)
     if req.pr_number:
         pr = await gitea.pr(req.pr_number)
@@ -142,6 +146,7 @@ async def seed():
 @app.post("/api/reset")
 async def reset():
     runs.clear()
+    mcp_extra.reset()
     return {"status": "ok"}
 
 
@@ -195,7 +200,7 @@ def _triage_issue(issue: dict) -> dict:
 
 
 # ------------------------------------------------------------------ MCP endpoints (Streamable HTTP, JSON responses)
-async def _mcp(request: Request, protected: bool):
+async def _mcp(request: Request, protected: bool, server: str = "acme-dev-tools"):
     if MCP_TOKEN and request.headers.get("Authorization") != f"Bearer {MCP_TOKEN}":
         return JSONResponse({"error": "unauthorized"}, status_code=401)
     try:
@@ -205,7 +210,7 @@ async def _mcp(request: Request, protected: bool):
     messages = payload if isinstance(payload, list) else [payload]
     responses, session = [], None
     for m in messages:
-        resp, sid = await mcp_server.handle_message(m, protected)
+        resp, sid = await mcp_server.handle_message(m, protected, server)
         session = session or sid
         if resp is not None:
             responses.append(resp)
@@ -225,14 +230,32 @@ async def mcp_unprotected(request: Request):
     return await _mcp(request, False)
 
 
+@app.post("/mcp/{name}")
+async def mcp_extra_protected(name: str, request: Request):
+    if name not in mcp_extra.PATHS:
+        raise HTTPException(404, "Unknown MCP server")
+    return await _mcp(request, True, mcp_extra.PATHS[name])
+
+
+@app.post("/mcp/{name}/unprotected")
+async def mcp_extra_unprotected(name: str, request: Request):
+    if name not in mcp_extra.PATHS:
+        raise HTTPException(404, "Unknown MCP server")
+    return await _mcp(request, False, mcp_extra.PATHS[name])
+
+
 @app.get("/mcp")
 @app.get("/mcp/unprotected")
+@app.get("/mcp/{name}")
+@app.get("/mcp/{name}/unprotected")
 async def mcp_get():
     return Response(status_code=405, headers={"Allow": "POST"})  # no server-initiated SSE stream
 
 
 @app.delete("/mcp")
 @app.delete("/mcp/unprotected")
+@app.delete("/mcp/{name}")
+@app.delete("/mcp/{name}/unprotected")
 async def mcp_delete():
     return Response(status_code=204)
 
