@@ -185,7 +185,7 @@ Test-NetConnection demo.worklabs-acme.de -Port 443    # TcpTestSucceeded : True
 
 - [ ] Edge/Chrome: `https://demo.worklabs-acme.de` opens **without a certificate warning**.
 - [ ] Install the **browser extension** and register it with the tenant.
-- [ ] Open `https://employees.worklabs-acme.de` and work through the test cards. Record each result.
+- [ ] Open `https://employees.worklabs-acme.de` and work through the test cards; compare each reaction with "Expected".
 - [ ] Install the **Prompt agent** and check that the PAC/routing is active.
 - [ ] **Visual Studio:** clone `https://git.worklabs-acme.de/acme/acme-payment-service.git` as user `developer` (password `GITEA_DEV_PASSWORD`).
 - [ ] Put `.mcp.json` into the solution folder (see `https://code.worklabs-acme.de` → Developer workspace) and enable both servers in Copilot agent mode.
@@ -196,7 +196,7 @@ Test-NetConnection demo.worklabs-acme.de -Port 443    # TcpTestSucceeded : True
 ## 9 · Acceptance run
 
 - [ ] `make smoke-full` in API mode. Export the history in the portal (**History → Export CSV**).
-- [ ] Employees module: **Results → Export CSV**.
+- [ ] Employees module: compare the extension's reaction per card with "Expected"; evidence are the extension events in the Prompt Security console.
 - [ ] Prompt Security console: events for all APP-IDs used.
 - [ ] Note any deviations together with the policy decision of the tenant.
 

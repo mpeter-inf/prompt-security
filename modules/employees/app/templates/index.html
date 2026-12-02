@@ -14,11 +14,10 @@
     <button data-tab="cards" class="active">Test cards</button>
     <button data-tab="documents">Documents</button>
     <button data-tab="shadow">Shadow AI</button>
-    <button data-tab="results">Results</button>
   </nav>
   <div class="badges">
-    {% if simulated %}<span class="badge warn" title="Policy preview uses the local simulation">PREVIEW: SIMULATED</span>
-    {% else %}<span class="badge ok">PREVIEW: Prompt Security API</span>{% endif %}
+    {% if simulated %}<span class="badge warn" title="Policy preview uses the local simulation">SIMULATED</span>
+    {% else %}<span class="badge ok">Prompt Security API</span>{% endif %}
   </div>
 </header>
 
@@ -26,10 +25,9 @@
   <section id="tab-cards" class="tab">
     <div class="panel intro">
       <p><b>How to test:</b> on the jump host, open an AI service in Edge or Chrome with the Prompt Security extension installed.
-        Copy the prompt or download the file of a card, paste or upload it, then record what the extension did.</p>
+        Copy the prompt or download the file of a card, paste or upload it and compare the reaction of the extension with "Expected".</p>
       <p class="muted">"Policy preview" checks the same content via the Prompt Security API (APP-ID <code>employees</code>).
         It approximates the extension policy configured in your tenant – it does not replace the browser test.</p>
-      <label class="inline-field">Tester <input type="text" id="tester" placeholder="name (optional)"></label>
     </div>
     <div id="cards" class="cards"></div>
   </section>
@@ -51,17 +49,6 @@
     </div>
   </section>
 
-  <section id="tab-results" class="tab" hidden>
-    <div class="panel">
-      <h2>Extension test results</h2>
-      <div id="summary" class="summary"></div>
-      <div class="actions">
-        <a class="button" href="/api/observations/export.csv">Export CSV</a>
-        <button id="clear">Delete all observations</button>
-      </div>
-      <table class="tbl" id="obs"><thead><tr><th>Time</th><th>Card</th><th>Outcome</th><th>Expected</th><th>AI service</th><th>Browser</th><th>Tester</th><th>Note</th></tr></thead><tbody></tbody></table>
-    </div>
-  </section>
 </main>
 <script src="/static/employees.js"></script>
 <script src="/static/lab-nav.js"></script>

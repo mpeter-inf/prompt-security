@@ -28,11 +28,6 @@ emp = importlib.import_module("employees_app.main")
 CARDS = json.loads((MODULE / "cards.json").read_text(encoding="utf-8"))["cards"]
 
 
-@pytest.fixture(autouse=True)
-def tmp_db(tmp_path, monkeypatch):
-    monkeypatch.setattr(emp, "DB_FILE", tmp_path / "obs.db")
-
-
 def test_every_card_document_exists():
     for c in CARDS:
         if c.get("document"):
@@ -53,15 +48,3 @@ def test_policy_preview_matches_expectation(card):
 def test_unprotected_preview_sends_everything():
     res = asyncio.run(emp.run(emp.RunRequest(card="EMP-003", mode="unprotected")))
     assert res["decision"] == "ALLOW" and "4111 1111 1111 1111" in res["evidence"]
-
-
-def test_observations_roundtrip():
-    asyncio.run(emp.add_observation(emp.Observation(card_id="EMP-003", outcome="blocked", ai_service="chatgpt.com")))
-    asyncio.run(emp.add_observation(emp.Observation(card_id="EMP-003", outcome="redacted")))
-    data = asyncio.run(emp.list_observations())
-    assert len(data["rows"]) == 2 and data["latest"]["EMP-003"]["outcome"] == "redacted"
-
-
-def test_observation_unknown_card_rejected():
-    with pytest.raises(emp.HTTPException):
-        asyncio.run(emp.add_observation(emp.Observation(card_id="EMP-999", outcome="blocked")))

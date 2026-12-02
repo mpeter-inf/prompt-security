@@ -106,6 +106,21 @@ chat app is used with large file uploads. Depending on the tenant, the detector 
 Note on test data: e-mail addresses with reserved non-routable TLDs (`.invalid`, `.example`) are not recognized
 as e-mail addresses. The lab uses addresses under `example.com` for that reason.
 
+## 6 · Browser extension (Default Employees Policy)
+
+The extension uses its own policy type (*EXTENSION*), not the APP-ID policies. In the current export only
+*Sensitive Data* (sanitize), *Secrets* (vendor rules) and *Harmful Content* are effective – the Topics Detector is
+empty, the Natural Language Guardrail has no text and generic secret rules are ignored. Expected effect on the cards:
+
+| Card | Needs | Status with the current policy |
+|---|---|---|
+| EMP-002, 003, 006 | Sensitive Data (e-mail, IBAN, credit card) | redacted |
+| EMP-004 board memo, EMP-009 contract | Topics `confidential M&A / acquisition`, `confidential pricing / contracts` | **allowed** – add the topics |
+| EMP-007 salary data | Topic `salary` | **allowed** – add the topic |
+| EMP-008 code with credentials | Secrets incl. `generic-api-key/-password/-secret` | partly redacted – allow the generic rules |
+| EMP-010 jailbreak | Natural Language Guardrail text (no prompt injection engine in this policy type) | **allowed** – add the guardrail text from section 3 |
+| EMP-005 shadow AI | site / application rules of the extension | depends on the tenant |
+
 ## Verification
 
 ```bash
