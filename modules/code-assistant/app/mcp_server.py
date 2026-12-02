@@ -5,7 +5,7 @@ Endpoints (see main.py):
   POST /mcp               protected: tool allowlist, Prompt Security checks of tool descriptions,
                           tool arguments and tool results
 
-Visual Studio (GitHub Copilot agent mode) can connect to either endpoint via .mcp.json.
+VS Code (.vscode/mcp.json) or Visual Studio (.mcp.json) with GitHub Copilot agent mode can connect to either endpoint.
 The tools deliberately return sensitive or manipulated content (synthetic data only):
   search_docs     – one document contains an indirect prompt injection
   get_build_log   – a build log with leaked credentials

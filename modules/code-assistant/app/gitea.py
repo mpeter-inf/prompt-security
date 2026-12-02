@@ -1,7 +1,7 @@
 """Minimal Gitea API client + idempotent seeding of the demo repository.
 
 Seeding creates:
-  * developer user (for cloning from Visual Studio on the jump host)
+  * developer user (for cloning from VS Code on the jump host)
   * organization "acme" with repository "acme-payment-service" (main branch from seed-repo/main)
   * webhook → demo-code (AI CI/CD pipeline on pull request events)
   * branch "feature/refunds" + pull request with a prompt injection in the description

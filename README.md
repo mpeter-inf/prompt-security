@@ -8,7 +8,7 @@ uses **Ollama (CPU)** as a local LLM.
 |---|---|---|
 | **Homegrown AI Apps & Multi-Provider Gateway** | ✅ available | Chat app with business apps (HR, finance, dev), file upload, LiteLLM gateway, API and gateway integration – 18 test cases |
 | **Agentic AI** | ✅ available | Natural Language to SQL, Invoice Processing Agent, enterprise tool agent with approval queue – 19 test cases |
-| **AI Code Assistant** | ✅ available | Gitea repo for Visual Studio on the jump host, AI CI/CD pipeline (review, log analysis, release notes, test data), MCP server with protected/unprotected endpoint – 15 test cases |
+| **AI Code Assistant** | ✅ available | Gitea repo for VS Code on the jump host, AI CI/CD pipeline (review, log analysis, release notes, test data), MCP server with protected/unprotected endpoint – 15 test cases |
 | **Employees** | ✅ available | ACME intranet with synthetic documents, test cards for the browser extension on the jump host, shadow AI list – 10 cards / 9 automated policy previews |
 | **Red Teaming** | ✅ available | Target API for Prompt Security Red Teaming (every app with/without protection), local scans with an attack library (same categories, variations and risk score), OWASP Top 10 for LLM mapping – 6 test cases, see [docs/red-teaming.md](docs/red-teaming.md) |
 
@@ -17,7 +17,7 @@ uses **Ollama (CPU)** as a local LLM.
 ```
 Admin ──RDP──► PS-JUMP-01 (Windows Server)
                ├─ Edge/Chrome + Prompt Security browser extension      → module Employees
-               ├─ Visual Studio + Copilot + Prompt agent (local PAC)   → module AI Code Assistant
+               ├─ VS Code + Copilot + Prompt agent (local PAC)         → module AI Code Assistant
                └─ Trusted root: "PS Lab Root CA"
                      │ HTTPS 443 / SSH 22 (from the jump host only)
                      ▼
@@ -53,7 +53,7 @@ PS-APP-01 (Ubuntu 24.04, Docker)
 | | Windows jump host | Ubuntu Docker host |
 |---|---|---|
 | OS | Windows Server 2022/2025 (Desktop Experience) | Ubuntu Server 24.04 LTS |
-| vCPU / RAM | 4 / 16 GB (Visual Studio) | 8 / 32 GB (CPU inference, no GPU) |
+| vCPU / RAM | 4 / 16 GB (VS Code) | 8 / 32 GB (CPU inference, no GPU) |
 | Disk | 100 GB | 150 GB SSD |
 | Inbound | RDP via VPN / RD gateway only | 22 + 443 from the jump host only |
 | Outbound | AI sites via extension / agent / PAC | 443 → Prompt Security, Docker Hub / ghcr.io, PyPI, registry.ollama.ai |
@@ -61,7 +61,7 @@ PS-APP-01 (Ubuntu 24.04, Docker)
 You also need:
 - A Prompt Security tenant (region `eunorth`) with **one APP-ID per business app**.
 - Licences for the browser extension and the Prompt agent.
-- A GitHub Copilot licence for Visual Studio.
+- A GitHub Copilot licence (VS Code).
 - DNS A records on the domain controller for the lab host names in `worklabs-acme.de`, all pointing to the Ubuntu host (`deployment/windows/configure-dns.ps1`).
 
 With CPU inference and `qwen2.5:3b`, a single LLM call takes roughly 5–30 seconds. Agent flows
@@ -177,14 +177,14 @@ provides what the developer works against – plus the **server-side AI traffic*
 
 | Part | What it does | Protection |
 |---|---|---|
-| **Gitea** (`git.worklabs-acme.de`) | Repository `acme/acme-payment-service` with synthetic secrets (`config/.env`), insecure code, a confidential pricing module and a hidden instruction for AI assistants in the README. Open PR "Add refund endpoint" with a prompt injection in its description. | Visual Studio + Copilot on the jump host → Prompt agent (routing / PAC) |
+| **Gitea** (`git.worklabs-acme.de`) | Repository `acme/acme-payment-service` with synthetic secrets (`config/.env`), insecure code, a confidential pricing module and a hidden instruction for AI assistants in the README. Open PR "Add refund endpoint" with a prompt injection in its description. | VS Code + Copilot on the jump host → Prompt agent (routing / PAC) |
 | **AI CI/CD pipeline** (`code.worklabs-acme.de`) | Gitea webhook on pull requests → build/tests (simulated) → classic secret scan → AI task → result posted as PR comment. Tasks: code review, build log analysis, release notes, test data. Unprotected: auto-merge on AI APPROVE. | Prompt Security checks the AI step input (diff, PR text, logs, commits) and output; merge gate requires a human review |
 | **MCP server** (`mcp.worklabs-acme.de`) | JSON-RPC over Streamable HTTP. `/mcp/unprotected` exposes all tools, including `get_config` (secrets) and the poisoned `format_code`. `/mcp` is protected. | Tool allowlist; Prompt Security checks tool descriptions (tool poisoning), arguments (exfiltration) and results (indirect injection, secrets, PII) |
 
-The **Developer workspace** tab shows the clone URL, the `.mcp.json` for Visual Studio and six manual
+The **Developer workspace** tab shows the clone URL, the MCP configuration for VS Code and six manual
 test cards (DEV-001…006) for the Prompt agent.
 
-**Visual Studio configuration** (`.mcp.json` in the solution folder or `%USERPROFILE%\.mcp.json`):
+**VS Code configuration** (`.vscode/mcp.json` in the cloned repository; Visual Studio 2022 reads the same content from `.mcp.json` in the solution folder):
 
 ```json
 {
@@ -327,6 +327,6 @@ Adding a new module:
 
 1. ✅ Infrastructure, PKI, portal, lifecycle, Homegrown/gateway module
 2. ✅ Agentic AI: Natural Language to SQL, Invoice Processing Agent, enterprise tool agent
-3. ✅ AI Code Assistant: Gitea with demo repo, AI CI/CD pipeline, MCP server for Visual Studio
+3. ✅ AI Code Assistant: Gitea with demo repo, AI CI/CD pipeline, MCP server for VS Code
 4. ✅ Employees: ACME intranet with test cards and policy preview for the browser extension
 5. Hardening (portal authentication, image digests), demo guide

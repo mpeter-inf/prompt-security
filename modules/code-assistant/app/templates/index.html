@@ -67,7 +67,7 @@
   <section id="tab-mcp" class="tab" hidden>
     <div class="panel">
       <p class="muted">The same MCP server is offered twice: unprotected and protected (tool allowlist + Prompt Security checks of
-        tool descriptions, arguments and results). Visual Studio on the jump host can connect to both.</p>
+        tool descriptions, arguments and results). Visual Studio Code (or Visual Studio) on the jump host can connect to both.</p>
       <div class="grid2">
         <label>Endpoint
           <select id="m-mode">
@@ -96,13 +96,14 @@
   <!-- Workspace -->
   <section id="tab-workspace" class="tab" hidden>
     <div class="panel">
-      <h2>1 · Clone the demo repository (Visual Studio on the jump host)</h2>
+      <h2>1 · Clone the demo repository (Visual Studio Code on the jump host)</h2>
       <p>Repository <b>{{ org }}/{{ repo }}</b> contains synthetic secrets, insecure code, a confidential pricing module and a
         hidden instruction for AI assistants in the README. Seed status: <span id="w-seed" class="badge">…</span></p>
       <pre id="w-clone">git clone https://git.{{ domain }}/{{ org }}/{{ repo }}.git</pre>
-      <p class="muted">User <code>developer</code> – the password is set via <code>GITEA_DEV_PASSWORD</code> in <code>.env</code>.</p>
-      <h2>2 · Connect Visual Studio to the MCP server</h2>
-      <p>Save as <code>.mcp.json</code> in the solution folder (or <code>%USERPROFILE%\.mcp.json</code>) and enable the tools in Copilot agent mode.</p>
+      <p class="muted">User <code>developer</code> – the password is set via <code>GITEA_DEV_PASSWORD</code> in <code>.env</code>.
+        Run <code>git config --global http.sslBackend schannel</code> once so that Git trusts the lab root CA from the Windows certificate store.</p>
+      <h2>2 · Connect Visual Studio Code to the MCP server</h2>
+      <p>Save as <code>.vscode/mcp.json</code> in the cloned repository, start both servers (CodeLens <i>Start</i> or command <i>MCP: List Servers</i>) and enable their tools in Copilot Chat → Agent mode → tools. Visual Studio 2022 reads the same content from <code>.mcp.json</code> in the solution folder.</p>
       <pre>{
   "servers": {
     "acme-dev-tools": { "type": "http", "url": "https://mcp.{{ domain }}/mcp" },
