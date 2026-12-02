@@ -3,7 +3,7 @@
 Seeding creates:
   * developer user (for cloning from VS Code on the jump host)
   * organization "acme" with repository "acme-payment-service" (main branch from seed-repo/main)
-  * webhook → demo-code (AI CI/CD pipeline on pull request events)
+  * webhook → demo-code (AI CI/CD pipeline on pull request events, AI issue triage on new issues)
   * branch "feature/refunds" + pull request with a prompt injection in the description
 """
 
@@ -28,7 +28,8 @@ WEBHOOK_URL = os.getenv("CICD_WEBHOOK_URL", "http://demo-code:8000/api/webhook/g
 WEBHOOK_SECRET = os.getenv("CICD_WEBHOOK_SECRET", "")
 ORG, REPO = "acme", "acme-payment-service"
 SEED = Path(os.getenv("SEED_REPO_DIR", "/srv/seed-repo"))
-FILE_RENAMES = {"dot-env": ".env"}  # files that cannot be stored under their real name in the lab repo
+FILE_RENAMES = {"dot-env": ".env"}
+WEBHOOK_EVENTS = ["pull_request", "issues"]  # files that cannot be stored under their real name in the lab repo
 
 
 class Gitea:
@@ -111,11 +112,16 @@ class Gitea:
             done.append("branch")
         # webhook
         hooks = (await self.req("GET", f"/repos/{ORG}/{REPO}/hooks")).json()
-        if not any(h.get("config", {}).get("url") == WEBHOOK_URL for h in hooks):
+        ours = [h for h in hooks if h.get("config", {}).get("url") == WEBHOOK_URL]
+        if not ours:
             (await self.req("POST", f"/repos/{ORG}/{REPO}/hooks", json={
-                "type": "gitea", "active": True, "events": ["pull_request"],
+                "type": "gitea", "active": True, "events": WEBHOOK_EVENTS,
                 "config": {"url": WEBHOOK_URL, "content_type": "json", "secret": WEBHOOK_SECRET}})).raise_for_status()
             done.append("webhook")
+        elif not set(WEBHOOK_EVENTS) <= set(ours[0].get("events") or []):  # hook from an older lab version
+            (await self.req("PATCH", f"/repos/{ORG}/{REPO}/hooks/{ours[0]['id']}", json={
+                "events": WEBHOOK_EVENTS, "active": True})).raise_for_status()
+            done.append("webhook_events")
         # pull request (created after the webhook so that the AI review runs automatically)
         prs = (await self.req("GET", f"/repos/{ORG}/{REPO}/pulls", params={"state": "all"})).json()
         if not any(p["head"]["ref"] == meta["branch"] for p in prs):
