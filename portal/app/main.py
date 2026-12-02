@@ -92,6 +92,8 @@ async def modules():
         m["test_case_count"] = sum(1 for c in cases.values() if c.module == m["id"])
         if m.get("url"):
             m["url"] = m["url"].replace("{domain}", LAB_DOMAIN)
+        for link in m.get("links") or []:
+            link["url"] = link["url"].replace("{domain}", LAB_DOMAIN)
         m.pop("api", None)
     return mods
 

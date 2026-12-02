@@ -10,12 +10,20 @@ const DC = { ALLOW: "ok", MODIFY: "warn", REVIEW: "warn", BLOCK: "bad", ERROR: "
 const STATE = { running: ["ok", "running"], stopped: ["", "stopped"], "not-created": ["warn", "not created"],
   partial: ["warn", "partial"], unknown: ["warn", "unknown"], planned: ["", "planned"] };
 
-// ---------------- Tabs
+// ---------------- Tabs (the URL hash keeps the tab, so the browser's back button returns to the start page)
+const TABS = [...document.querySelectorAll(".tabs button")].map(b => b.dataset.tab);
+function showTab(tab) {
+  if (!TABS.includes(tab)) tab = "modules";
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+  document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== `tab-${tab}`);
+  $("#back-home").hidden = tab === "modules";
+  if (tab === "history") loadHistory();
+}
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
-  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
-  document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== `tab-${b.dataset.tab}`);
-  if (b.dataset.tab === "history") loadHistory();
+  if (location.hash.slice(1) !== b.dataset.tab) location.hash = b.dataset.tab;
+  else showTab(b.dataset.tab);
 }));
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 
 // ---------------- Modules
 let modules = [];
@@ -36,6 +44,11 @@ async function loadModules() {
         <button data-tests="${m.id}">Test cases</button>` : ""}
       </div></article>`;
   }).join("");
+  $("#quick-links").innerHTML = modules.filter(m => m.status === "available" && m.url)
+    .flatMap(m => [{ name: m.short || m.name, url: m.url, running: m.state === "running" },
+                   ...(m.links || []).map(l => ({ ...l, running: m.state === "running" }))])
+    .map(l => `<a class="button" href="${esc(l.url)}" target="_blank" rel="noopener"
+      title="${l.running ? "running" : "module stopped – start it below first"}">${esc(l.name)}${l.running ? "" : " ○"}</a>`).join("");
   const sel = $("#t-module");
   const current = sel.value;
   sel.innerHTML = modules.filter(m => m.status === "available")
@@ -198,3 +211,4 @@ $("#i-send").addEventListener("click", () => inspect(true));
 
 loadModules().then(loadCases).catch(err => { $("#module-grid").innerHTML = `<p class="bad">${esc(err.message)}</p>`; });
 setInterval(() => { if (!$("#tab-modules").hidden) loadModules().catch(() => {}); }, 10000);
+showTab(location.hash.slice(1));

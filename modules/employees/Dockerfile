@@ -14,6 +14,7 @@ COPY modules/employees/app /srv/app
 COPY modules/employees/documents /srv/documents
 COPY modules/employees/cards.json /srv/cards.json
 COPY shared/static/lab.css /srv/app/static/lab.css
+COPY shared/static/lab-nav.js /srv/app/static/lab-nav.js
 COPY scripts/docker-ca-entrypoint.sh /usr/local/bin/ca-entrypoint.sh
 USER app
 VOLUME /data

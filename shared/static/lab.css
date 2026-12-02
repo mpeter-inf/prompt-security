@@ -44,3 +44,6 @@ button:disabled { opacity: .5; cursor: wait; }
 details { margin-top: 8px; } summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 pre { font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; background: var(--surface-2);
   padding: 10px; border-radius: 6px; max-height: 420px; overflow: auto; }
+a.button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text); text-decoration: none; display: inline-block; }
+a.button.lab-home { padding: 4px 10px; font-size: 13px; }

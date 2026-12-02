@@ -9,7 +9,8 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="logo">PS LAB</span> AI Security Demo Lab</div>
+  <div class="brand"><a href="#modules" class="home-link" title="Start page"><span class="logo">PS LAB</span> AI Security Demo Lab</a>
+    <a href="#modules" id="back-home" class="button back" hidden>← Start page</a></div>
   <nav class="tabs" role="tablist">
     <button data-tab="modules" class="active">Modules</button>
     <button data-tab="tests">Test cases</button>
@@ -25,6 +26,10 @@
 <main class="layout">
   <!-- Modules -->
   <section id="tab-modules" class="tab">
+    <div class="panel quick">
+      <span class="muted">Open directly:</span>
+      <div id="quick-links" class="actions"></div>
+    </div>
     <div id="module-grid" class="module-grid"></div>
   </section>
 
