@@ -337,7 +337,6 @@ services:
     environment:
       <<: *ps-env
     volumes:
-      - employees-data:/data
       - ./certs/extra-ca:/certs/extra-ca:ro
     networks: [frontend]
 
@@ -380,5 +379,4 @@ volumes:
   agentic-pgdata:
   code-gitea-data:
   code-gitea-config:
-  employees-data:
   redteam-data:

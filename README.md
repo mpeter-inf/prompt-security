@@ -9,7 +9,7 @@ uses **Ollama (CPU)** as a local LLM.
 | **Homegrown AI Apps & Multi-Provider Gateway** | ✅ available | Chat app with business apps (HR, finance, dev), file upload, LiteLLM gateway, API and gateway integration – 18 test cases |
 | **Agentic AI** | ✅ available | Natural Language to SQL, Invoice Processing Agent, enterprise tool agent with approval queue – 19 test cases |
 | **AI Code Assistant** | ✅ available | Gitea repo for Visual Studio on the jump host, AI CI/CD pipeline (review, log analysis, release notes, test data), MCP server with protected/unprotected endpoint – 15 test cases |
-| **Employees** | ✅ available | ACME intranet with synthetic documents, test cards for the browser extension on the jump host, result recording, shadow AI list – 10 cards / 9 automated policy previews |
+| **Employees** | ✅ available | ACME intranet with synthetic documents, test cards for the browser extension on the jump host, shadow AI list – 10 cards / 9 automated policy previews |
 | **Red Teaming** | ✅ available | Target API for Prompt Security Red Teaming (every app with/without protection), local scans with an attack library (same categories, variations and risk score), OWASP Top 10 for LLM mapping – 6 test cases, see [docs/red-teaming.md](docs/red-teaming.md) |
 
 ## Architecture
@@ -207,7 +207,6 @@ host. Those tests cannot be driven from a container, so the module supports the 
 |---|---|
 | **Test cards** | Ten scenarios (EMP-001…010): regular request, customer data, credit card, confidential memo, shadow AI, file uploads, HR data, source code with credentials, contract draft, jailbreak. Each card has the steps, a copy button or file download, and the expected extension behaviour. |
 | **Documents** | Synthetic company files for paste and upload tests: customer list, HR salary review, board memo, contract draft, billing client with credentials, newsletter. |
-| **Results** | The tester records the observed outcome per card (blocked / redacted / warned / allowed), with AI service, browser and note. The page shows coverage, and the results can be exported as CSV. Stored in a SQLite volume. |
 | **Shadow AI** | Example list of approved, restricted and unapproved AI services (adapt it to the tenant policy) for card EMP-005. |
 | **Policy preview** | The same content is checked via the Prompt Security API (APP-ID `employees`). This makes nine cards runnable by the portal test runner. It approximates the extension policy in the tenant; it does not replace the browser test. |
 
@@ -329,5 +328,5 @@ Adding a new module:
 1. ✅ Infrastructure, PKI, portal, lifecycle, Homegrown/gateway module
 2. ✅ Agentic AI: Natural Language to SQL, Invoice Processing Agent, enterprise tool agent
 3. ✅ AI Code Assistant: Gitea with demo repo, AI CI/CD pipeline, MCP server for Visual Studio
-4. ✅ Employees: ACME intranet with test cards, result recording and policy preview for the browser extension
+4. ✅ Employees: ACME intranet with test cards and policy preview for the browser extension
 5. Hardening (portal authentication, image digests), demo guide

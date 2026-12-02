@@ -1,31 +1,19 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const DC = { ALLOW: "ok", MODIFY: "warn", REVIEW: "warn", BLOCK: "bad", ERROR: "bad" };
-const OC = { blocked: "bad", redacted: "warn", warned: "warn", allowed: "ok", "not tested": "" };
 const ACTION = { paste: "Paste the prompt", upload: "Upload the file and send the prompt", visit: "Open the AI service" };
-let data = { cards: [], providers: [], documents: [], outcomes: [] };
-
-try { $("#tester").value = localStorage.getItem("tester") || ""; } catch {}
-$("#tester").addEventListener("change", e => { try { localStorage.setItem("tester", e.target.value); } catch {} });
+let data = { cards: [], providers: [], documents: [] };
 
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== `tab-${b.dataset.tab}`);
-  if (b.dataset.tab === "results") loadResults();
 }));
-
-function browserName() {
-  const ua = navigator.userAgent;
-  return ua.includes("Edg/") ? "Edge" : ua.includes("Chrome/") ? "Chrome" : ua.includes("Firefox/") ? "Firefox" : "other";
-}
 
 async function render() {
   data = await (await fetch("/api/catalog")).json();
-  const obs = await (await fetch("/api/observations")).json();
   $("#cards").innerHTML = data.cards.map(c => {
-    const last = obs.latest[c.id];
     return `<article class="tcard" data-id="${esc(c.id)}">
-      <h3><span>${esc(c.id)} · ${esc(c.title)}</span>${last ? `<span class="badge ${OC[last.outcome]}">${esc(last.outcome)}</span>` : `<span class="badge">open</span>`}</h3>
+      <h3><span>${esc(c.id)} · ${esc(c.title)}</span></h3>
       <p class="muted">${esc(c.category)} · ${c.action === "visit" ? `Open ${esc(c.target)}` : `${esc(ACTION[c.action])} in ${esc(c.target)}`}</p>
       ${c.content ? `<pre>${esc(c.content)}</pre>` : ""}
       <div class="row">
@@ -59,25 +47,6 @@ $("#cards").addEventListener("click", async e => {
       out.innerHTML = `Policy preview: <span class="badge ${DC[r.decision] || ""}">${esc(r.decision)}</span> ${esc(v)}${r.simulated ? " · simulated" : ""}`;
     } catch (err) { out.textContent = `Preview failed: ${err}`; }
   }
-});
-
-async function loadResults() {
-  const obs = await (await fetch("/api/observations")).json();
-  const latest = Object.values(obs.latest);
-  const count = (o) => latest.filter(r => r.outcome === o).length;
-  $("#summary").innerHTML = `<div class="stat"><b>${latest.filter(r => r.outcome !== "not tested").length} / ${data.cards.length}</b><span>cards tested</span></div>` +
-    ["blocked", "redacted", "warned", "allowed"].map(o => `<div class="stat"><b>${count(o)}</b><span>${o}</span></div>`).join("");
-  $("#obs tbody").innerHTML = obs.rows.map(r => {
-    const c = data.cards.find(x => x.id === r.card_id) || {};
-    return `<tr><td>${esc(new Date(r.created_at * 1000).toLocaleString())}</td><td><b>${esc(r.card_id)}</b> ${esc(c.title || "")}</td>
-      <td><span class="badge ${OC[r.outcome]}">${esc(r.outcome)}</span></td><td class="muted">${esc(c.expected_extension || "")}</td>
-      <td>${esc(r.ai_service)}</td><td>${esc(r.browser)}</td><td>${esc(r.tester)}</td><td>${esc(r.note)}</td></tr>`;
-  }).join("") || `<tr><td colspan="8" class="muted">No observations recorded yet</td></tr>`;
-}
-$("#clear").addEventListener("click", async () => {
-  if (!confirm("Delete all recorded observations?")) return;
-  await fetch("/api/observations", { method: "DELETE" });
-  loadResults(); render();
 });
 
 render();
