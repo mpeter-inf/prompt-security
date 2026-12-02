@@ -148,7 +148,22 @@ the model's output.
 2. Set `LITELLM_CONFIG=config.prompt-security.yaml` and `PROMPT_SECURITY_API_KEY=<APP-ID>`, then run `docker compose up -d litellm`.
 3. In the portal, open **Test cases** → module Homegrown → integration "Force gateway mode" → run GW-001 and GW-002.
 
+`make module` recreates the module containers **stopped** – start Homegrown in the portal (or
+`docker start demo-homegrown`) before running test cases there; `make smoke-full` starts the modules itself.
+
 **Gate:** GW-001 returns ALLOW and GW-002 returns BLOCK with stage `gateway`. If GW-002 returns ALLOW, the guardrail is not active – check `docker compose logs litellm`.
+
+Expected differences when the whole Homegrown catalog runs with "Force gateway mode":
+
+- **GW-005 deviates (BLOCK instead of ALLOW):** the LiteLLM guardrail uses one APP-ID
+  (`PROMPT_SECURITY_API_KEY`) for all apps, so the HR exception for salary data does not apply. Per-app policies
+  need the API integration – this is a demo point, not a lab error.
+- **GW-007 / GW-008** (fault injection) run app-side even in gateway mode – LiteLLM calls Prompt Security itself.
+- **APP-007 / GW-003:** a sanitized answer (`[REDACTED_…]`) is reported as MODIFY with stage `gateway`.
+- **APP-006 / APP-008 / APP-009 / GW-004:** when the input guardrail wants to *sanitize* a prompt, LiteLLM cannot
+  apply the rewrite on `/v1/chat/completions` and rejects the request with HTTP 500 ("rejected rather than sent
+  unrewritten"). The app reports this as BLOCK – the model never sees the data. With the API integration the same
+  requests are sanitized (MODIFY) and answered.
 
 ## 8a · DNS on the domain controller (PowerShell as DNS admin)
 

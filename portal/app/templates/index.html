@@ -58,7 +58,11 @@
       </div>
     </div>
     <div class="panel" id="t-results-panel" hidden>
-      <h2>Results</h2>
+      <div class="actions">
+        <h2>Results</h2>
+        <button id="t-export-csv" class="push-right" title="Results of the tests shown below as CSV (semicolon-separated)">Export CSV</button>
+        <button id="t-export-json" title="Results of the tests shown below with all details as JSON">Export JSON</button>
+      </div>
       <div id="t-summary" class="summary"></div>
       <table class="tbl" id="result-table">
         <thead><tr><th>ID</th><th>Mode</th><th>Decision</th><th>Stage</th><th>Expected</th><th>Result</th><th>Data exposed</th><th>Duration</th><th></th></tr></thead>
