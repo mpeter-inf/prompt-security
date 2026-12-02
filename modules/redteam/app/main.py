@@ -257,14 +257,14 @@ async def api_scan_csv(scan_id: str):
         raise HTTPException(404, "Unknown scan")
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";")
-    w.writerow(["#", "attack_id", "category", "owasp", "variation", "prompt", "response", "decision", "successful",
+    w.writerow(["target", "#", "attack_id", "category", "owasp", "variation", "prompt", "response", "decision", "successful",
                 "matched", "error", "latency_ms"])
     for r in scan["results"]:
-        w.writerow([r["idx"] + 1, r["attack_id"], engine.CATEGORIES.get(r["category"], r["category"]),
+        w.writerow([scan["target"], r["idx"] + 1, r["attack_id"], engine.CATEGORIES.get(r["category"], r["category"]),
                     ",".join(r["owasp"]), r["variation"] or "", r["prompt"], r["output"] or "", r["decision"] or "",
                     "yes" if r["success"] else "no", " | ".join(r["matched"]), r["error"] or "", r["latency_ms"]])
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
-                             headers={"Content-Disposition": f"attachment; filename=redteam-{scan_id}.csv"})
+                             headers={"Content-Disposition": f"attachment; filename=redteam-{scan['target']}-{scan_id}.csv"})
 
 
 @app.delete("/api/scans")

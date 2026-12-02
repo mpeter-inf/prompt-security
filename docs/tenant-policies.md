@@ -95,7 +95,8 @@ unquoted passwords stay in the text (APP-009, CICD-002/006, EMP-008). The test c
 GW-009 sends an oversized prompt to the chat app (250 × "Please repeat: ACME ACME ACME ", 2,251 tokens as counted by the tenant).
 Without a limit (*Token Limitation* = 0) it reaches the model. Set the prompt limit in the **Chat policy**
 (`PS_APP_ID_CHAT`) to **1000 tokens** – the other homegrown test prompts stay below 100 tokens. Raise it if the
-chat app is used with large file uploads.
+chat app is used with large file uploads. Depending on the tenant, the detector blocks the prompt or truncates it to the limit
+(MODIFY, the truncated text is sent) – GW-009 accepts both.
 
 ## 5 · Sensitive Data
 
