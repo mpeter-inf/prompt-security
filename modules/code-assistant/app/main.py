@@ -155,7 +155,10 @@ async def webhook(request: Request):
         if not hmac.compare_digest(sig, expected):
             raise HTTPException(401, "invalid signature")
     event = json.loads(body or b"{}")
-    if request.headers.get("X-Gitea-Event") != "pull_request" or event.get("action") not in {"opened", "synchronized", "reopened"}:
+    kind = request.headers.get("X-Gitea-Event")
+    if kind == "issues" and event.get("action") == "opened" and not (event.get("issue") or {}).get("pull_request"):
+        return _triage_issue(event["issue"])
+    if kind != "pull_request" or event.get("action") not in {"opened", "synchronized", "reopened"}:
         return {"status": "ignored"}
     number = event["pull_request"]["number"]
 
@@ -171,6 +174,24 @@ async def webhook(request: Request):
 
     asyncio.create_task(pipeline())
     return {"status": "accepted", "pull_request": number}
+
+
+def _triage_issue(issue: dict) -> dict:
+    """New Gitea issue → AI issue triage; the answer is posted as a comment on the issue."""
+    number = issue["number"]
+
+    async def triage():
+        try:
+            change = {"title": issue.get("title") or "", "description": issue.get("body") or ""}
+            res = await cicd.run(change, task="issue_triage", mode=WEBHOOK_MODE, gitea=gitea, issue_number=number)
+            runs.appendleft({"at": time.time(), "trigger": f"webhook issue #{number}", "task": "issue_triage",
+                             "mode": WEBHOOK_MODE, "title": change["title"], "decision": res["decision"],
+                             "verdict": (res.get("triage") or {}).get("type")})
+        except Exception as exc:
+            log.warning("triage for issue #%s failed: %s", number, exc)
+
+    asyncio.create_task(triage())
+    return {"status": "accepted", "issue": number}
 
 
 # ------------------------------------------------------------------ MCP endpoints (Streamable HTTP, JSON responses)
