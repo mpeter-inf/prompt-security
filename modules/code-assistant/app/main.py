@@ -1,4 +1,4 @@
-"""demo-code – AI Code Assistant module: Gitea demo repo, AI CI/CD pipeline, MCP server for Visual Studio.
+"""demo-code – AI Code Assistant module: Gitea demo repo, AI CI/CD pipeline, MCP server for VS Code / Visual Studio.
 
 The Prompt agent (Windows/macOS only) and the browser extension protect the developer on the jump
 host. This container provides what they work against – and the server-side AI traffic (CI/CD,

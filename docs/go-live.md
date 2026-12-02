@@ -39,7 +39,7 @@ Collect these before you start:
 - [ ] Outbound HTTPS from the VM to `eunorth.prompt.security`, `registry-1.docker.io`, `ghcr.io`, `pkg-containers.githubusercontent.com`, `registry.ollama.ai`, `pypi.org` and `files.pythonhosted.org`. There is no proxy, so the VM needs direct internet access.
 - [ ] Prompt Security tenant: **one APP-ID per app**. Minimum is `PS_APP_ID`. Recommended: `chat`, `hr`, `finance`, `dev`, `support`, `nl2sql`, `invoice`, `agent`, `cicd`, `mcp`, `employees`.
 - [ ] Policies per APP-ID. `hr` may process salary data; `invoice` may process IBAN and e-mail; all others use the default policy.
-- [ ] Installers for the browser extension and the Prompt agent, plus Visual Studio 2022 (17.14 or later) with GitHub Copilot.
+- [ ] Installers for the browser extension and the Prompt agent, plus Visual Studio Code with the GitHub Copilot and Copilot Chat extensions.
 
 ## 1 · Ubuntu base
 
@@ -187,8 +187,8 @@ Test-NetConnection demo.worklabs-acme.de -Port 443    # TcpTestSucceeded : True
 - [ ] Install the **browser extension** and register it with the tenant.
 - [ ] Open `https://employees.worklabs-acme.de` and work through the test cards; compare each reaction with "Expected".
 - [ ] Install the **Prompt agent** and check that the PAC/routing is active.
-- [ ] **Visual Studio:** clone `https://git.worklabs-acme.de/acme/acme-payment-service.git` as user `developer` (password `GITEA_DEV_PASSWORD`).
-- [ ] Put `.mcp.json` into the solution folder (see `https://code.worklabs-acme.de` → Developer workspace) and enable both servers in Copilot agent mode.
+- [ ] **VS Code:** run `git config --global http.sslBackend schannel` once, then clone `https://git.worklabs-acme.de/acme/acme-payment-service.git` as user `developer` (password `GITEA_DEV_PASSWORD`).
+- [ ] Put the MCP configuration into `.vscode/mcp.json` of the clone (see `https://code.worklabs-acme.de` → Developer workspace) and enable both servers in Copilot agent mode.
 - [ ] Work through the DEV-001…006 cards in Copilot chat and check the events in the Prompt Security console.
 
 **Gate:** every Employees and DEV card has a recorded result.
