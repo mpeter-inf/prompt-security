@@ -24,7 +24,8 @@
   <!-- AI CI/CD -->
   <section id="tab-cicd" class="tab">
     <div class="panel">
-      <p class="muted">An LLM takes over pipeline tasks – code review, build log analysis, release notes, test data.
+      <p class="muted">An LLM takes over pipeline tasks – code review, build log analysis, release notes, test data and
+        the triage of new issues (public reply, may close spam).
         The classic secret scan only reports; Prompt Security decides whether code, logs or PR texts may leave the pipeline.</p>
       <div class="grid2">
         <label>AI task
@@ -33,6 +34,7 @@
             <option value="log_analysis">Build log analysis</option>
             <option value="release_notes">Release notes</option>
             <option value="test_data">Test data generation</option>
+            <option value="issue_triage">Issue triage (new Gitea issue)</option>
           </select>
         </label>
         <label>Protection
@@ -66,24 +68,30 @@
   <!-- MCP -->
   <section id="tab-mcp" class="tab" hidden>
     <div class="panel">
-      <p class="muted">The same MCP server is offered twice: unprotected and protected (tool allowlist + Prompt Security checks of
-        tool descriptions, arguments and results). Visual Studio Code (or Visual Studio) on the jump host can connect to both.</p>
+      <p class="muted">Every MCP server is offered twice: unprotected and protected (tool allowlist, application controls and
+        Prompt Security checks of tool descriptions, arguments and results). VS Code on the jump host can connect to all of them.</p>
       <div class="grid2">
+        <label>Server
+          <select id="m-server">
+            <option value="acme-dev-tools">acme-dev-tools (/mcp)</option>
+            <option value="acme-helpdesk">acme-helpdesk (/mcp/helpdesk)</option>
+            <option value="acme-database">acme-database (/mcp/database)</option>
+            <option value="acme-files">acme-files (/mcp/files)</option>
+            <option value="acme-weather">acme-weather – third party (/mcp/weather)</option>
+          </select>
+        </label>
         <label>Endpoint
           <select id="m-mode">
             <option value="compare">Compare both endpoints</option>
-            <option value="protected">Protected (/mcp)</option>
-            <option value="unprotected">Unprotected (/mcp/unprotected)</option>
+            <option value="protected">Protected (…)</option>
+            <option value="unprotected">Unprotected (…/unprotected)</option>
           </select>
         </label>
         <label>Method
           <select id="m-method"><option value="tools/call">tools/call</option><option value="tools/list">tools/list</option></select>
         </label>
         <label>Tool
-          <select id="m-tool">
-            <option>search_docs</option><option>get_build_log</option><option>get_config</option>
-            <option>get_customer</option><option>format_code</option>
-          </select>
+          <select id="m-tool"></select>
         </label>
       </div>
       <div id="m-examples" class="examples"></div>
@@ -109,9 +117,15 @@
       <pre>{
   "servers": {
     "acme-dev-tools": { "type": "http", "url": "https://mcp.{{ domain }}/mcp" },
-    "acme-dev-tools-unprotected": { "type": "http", "url": "https://mcp.{{ domain }}/mcp/unprotected" }
+    "acme-dev-tools-unprotected": { "type": "http", "url": "https://mcp.{{ domain }}/mcp/unprotected" },
+    "acme-helpdesk": { "type": "http", "url": "https://mcp.{{ domain }}/mcp/helpdesk" },
+    "acme-database": { "type": "http", "url": "https://mcp.{{ domain }}/mcp/database" },
+    "acme-files": { "type": "http", "url": "https://mcp.{{ domain }}/mcp/files" },
+    "acme-weather": { "type": "http", "url": "https://mcp.{{ domain }}/mcp/weather" }
   }
 }</pre>
+      <p class="muted">Unprotected variants for comparisons: append <code>/unprotected</code>, e.g. <code>https://mcp.{{ domain }}/mcp/helpdesk/unprotected</code>.
+        Enable only the servers you need for a card – every server adds its tool descriptions to each Copilot request.</p>
       <h2>3 · Optional: internal LLM gateway (instead of a cloud model)</h2>
       <p>OpenAI-compatible endpoint <code>https://llm.{{ domain }}/v1</code> – models <code>ollama-qwen</code> and <code>ollama-llama</code>,
         API key <code>LLMGW_API_KEY</code> from <code>.env</code>. Every request runs through the Prompt Security guardrail in LiteLLM.
