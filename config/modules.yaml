@@ -35,8 +35,6 @@ modules:
     status: available
     containers: [demo-code-git, demo-code]   # start order
     url: https://code.{domain}
-    links:
-      - {name: Gitea, url: "https://git.{domain}"}
     api: http://demo-code:8000
     test_cases: code-assistant
     reset_before_tests: true
