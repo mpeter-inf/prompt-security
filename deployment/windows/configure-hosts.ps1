@@ -8,7 +8,7 @@
 param(
   [Parameter(Mandatory)] [string] $DockerHostIp,
   [string] $Domain = 'worklabs-acme.de',
-  [string[]] $Names = @('demo','portal','chat','homegrown','agentic','code','git','mcp','employees','redteam')
+  [string[]] $Names = @('demo','portal','chat','homegrown','agentic','code','git','mcp','employees','redteam','llm')
 )
 $ErrorActionPreference = 'Stop'
 $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"

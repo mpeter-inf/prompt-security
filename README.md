@@ -84,7 +84,7 @@ cp .env.example .env && ./deployment/ubuntu/generate-secrets.sh
 ./pki/scripts/01-init-root-ca.sh                           # root CA, key AES-256 encrypted
 ./pki/scripts/02-create-key-csr.sh demo demo.worklabs-acme.de portal.worklabs-acme.de chat.worklabs-acme.de \
     homegrown.worklabs-acme.de agentic.worklabs-acme.de code.worklabs-acme.de git.worklabs-acme.de mcp.worklabs-acme.de \
-    employees.worklabs-acme.de redteam.worklabs-acme.de --ip 10.50.50.10                   # the key stays on this host
+    employees.worklabs-acme.de redteam.worklabs-acme.de llm.worklabs-acme.de --ip 10.50.50.10                   # the key stays on this host
 ./pki/scripts/03-sign-csr.sh pki/csr/demo.csr 365          # shows SANs, enforces serverAuth
 ./pki/scripts/04-verify.sh pki/issued/demo.crt pki/private/demo.key
 sudo ./pki/scripts/05-install-ubuntu.sh demo               # → /etc/pslab/tls + system trust store
@@ -123,6 +123,7 @@ Then open these in the browser:
 - `https://mcp.worklabs-acme.de/mcp` – MCP server
 - `https://employees.worklabs-acme.de` – Employees module (ACME intranet)
 - `https://redteam.worklabs-acme.de` – Red Teaming module (targets, local scans, OWASP mapping)
+- `https://llm.worklabs-acme.de/v1` – internal LLM gateway for developers (module AI Code Assistant)
 
 ## Enabling Prompt Security
 
@@ -183,6 +184,8 @@ provides what the developer works against – plus the **server-side AI traffic*
 
 The **Developer workspace** tab shows the clone URL, the MCP configuration for VS Code and six manual
 test cards (DEV-001…006) for the Prompt agent.
+
+**Optional: internal LLM gateway** `https://llm.worklabs-acme.de/v1` (OpenAI-compatible, Prompt Security guardrail in LiteLLM, fail-closed) for Continue in VS Code – see [docs/dev-llm-gateway.md](docs/dev-llm-gateway.md).
 
 **VS Code configuration** (`.vscode/mcp.json` in the cloned repository; Visual Studio 2022 reads the same content from `.mcp.json` in the solution folder):
 

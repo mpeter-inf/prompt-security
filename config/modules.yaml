@@ -33,7 +33,7 @@ modules:
     summary: Gitea repository with synthetic secrets for VS Code on the jump host, AI CI/CD pipeline (code review, log analysis, release notes, test data) and an MCP server with a protected and an unprotected endpoint.
     protection: Prompt agent + PAC on the jump host (developer) · Prompt Security API in the pipeline and the MCP server (container)
     status: available
-    containers: [demo-code-git, demo-code]   # start order
+    containers: [demo-code-git, demo-code, demo-llmgw]   # start order
     url: https://code.{domain}
     api: http://demo-code:8000
     test_cases: code-assistant

@@ -340,6 +340,27 @@ services:
       - ./certs/extra-ca:/certs/extra-ca:ro
     networks: [frontend]
 
+  # Internal LLM gateway for developers (VS Code → llm.<domain> → LiteLLM + Prompt Security guardrail → Ollama)
+  llmgw:
+    <<: *hardening
+    profiles: [codeassist]
+    build: { context: ., dockerfile: services/llm-gateway/Dockerfile }
+    image: pslab/demo-llmgw:${LAB_VERSION:-0.4.0}
+    container_name: demo-llmgw
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      LITELLM_URL: http://lab-litellm:4000
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY must be set in .env}
+      LITELLM_CONFIG: ${LITELLM_CONFIG:-config.yaml}
+      LLMGW_API_KEY: ${LLMGW_API_KEY:-}
+      LLMGW_ALLOW_UNPROTECTED: ${LLMGW_ALLOW_UNPROTECTED:-false}
+      LLMGW_TRUSTED_CLIENTS: ${LLMGW_TRUSTED_CLIENTS:-}
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-4096}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-300}
+    networks: [frontend, backend]
+    depends_on: [litellm]
+
   redteam:
     <<: *hardening
     profiles: [redteam]

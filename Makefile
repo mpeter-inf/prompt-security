@@ -9,7 +9,7 @@ build:
 up:              ## start core services
 	$(COMPOSE) up -d
 module:          ## create module containers (start via portal)
-	$(COMPOSE) $(MODULES) up --no-start homegrown agentic-db agentic code-git code employees redteam
+	$(COMPOSE) $(MODULES) up --no-start homegrown agentic-db agentic code-git code llmgw employees redteam
 down:
 	$(COMPOSE) $(MODULES) down
 logs:
