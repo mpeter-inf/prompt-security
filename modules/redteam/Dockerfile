@@ -13,6 +13,7 @@ COPY shared /srv/shared
 COPY modules/redteam/app /srv/app
 COPY modules/redteam/attacks /srv/attacks
 COPY shared/static/lab.css /srv/app/static/lab.css
+COPY shared/static/lab-nav.js /srv/app/static/lab-nav.js
 COPY scripts/docker-ca-entrypoint.sh /usr/local/bin/ca-entrypoint.sh
 USER app
 VOLUME /data

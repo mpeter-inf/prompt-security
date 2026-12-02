@@ -15,6 +15,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY shared /srv/shared
 COPY modules/homegrown/app /srv/app
 COPY shared/static/lab.css /srv/app/static/lab.css
+COPY shared/static/lab-nav.js /srv/app/static/lab-nav.js
 COPY scripts/docker-ca-entrypoint.sh /usr/local/bin/ca-entrypoint.sh
 
 USER app

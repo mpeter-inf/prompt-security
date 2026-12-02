@@ -14,6 +14,7 @@ COPY modules/code-assistant/app /srv/app
 COPY modules/code-assistant/seed-repo /srv/seed-repo
 COPY modules/code-assistant/presets.json /srv/presets.json
 COPY shared/static/lab.css /srv/app/static/lab.css
+COPY shared/static/lab-nav.js /srv/app/static/lab-nav.js
 COPY scripts/docker-ca-entrypoint.sh /usr/local/bin/ca-entrypoint.sh
 USER app
 EXPOSE 8000

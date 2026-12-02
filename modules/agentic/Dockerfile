@@ -14,6 +14,7 @@ COPY modules/agentic/app /srv/app
 COPY modules/agentic/db/03-seed.sql /srv/db/03-seed.sql
 COPY modules/agentic/samples /srv/samples
 COPY shared/static/lab.css /srv/app/static/lab.css
+COPY shared/static/lab-nav.js /srv/app/static/lab-nav.js
 COPY scripts/docker-ca-entrypoint.sh /usr/local/bin/ca-entrypoint.sh
 USER app
 EXPOSE 8000
