@@ -57,9 +57,22 @@ models:
 
 `caBundlePath` is needed because the extension runs in Node.js, which does not use the Windows certificate store.
 
-**GitHub Copilot with an own model:** Copilot Chat can use own models (*Manage Models*). The *Ollama* provider expects
-the native Ollama API without authentication and does not fit this gateway; an OpenAI-compatible provider depends on
-the VS Code / Copilot version and the organisation policy. Continue is the supported client for the lab.
+## GitHub Copilot with the internal model (Ollama provider)
+
+Copilot Chat can use own models (*Manage Models* → *Ollama*). The provider expects an Ollama server without
+authentication, so the gateway offers an Ollama-compatible subset – `/api/version`, `/api/tags`, `/api/show`,
+`/api/chat` – next to `/v1/chat/completions`, and accepts requests **without key only from `LLMGW_TRUSTED_CLIENTS`**
+(default `10.30.50.10/32`, the jump host). All requests still run through the guardrail.
+
+1. `.env` on the VM: `LLMGW_TRUSTED_CLIENTS=10.30.50.10/32`, then `docker compose --profile codeassist up -d llmgw`.
+2. VS Code setting (user or workspace; `setup-vscode.ps1` writes it to the workspace):
+   `"github.copilot.chat.byok.ollamaEndpoint": "https://llm.worklabs-acme.de"`
+3. Copilot Chat → model picker → *Manage Models* → *Ollama* → select `ollama-qwen`.
+4. Use the chat (Ask / Interactive). Agent mode sends very large prompts with all tool descriptions – far more than the
+   4096-token context of the CPU model.
+
+Own models can be disabled by the Copilot Business / Enterprise policy of the organisation; the provider details change
+with Copilot versions.
 
 ## Test cards
 
@@ -67,6 +80,8 @@ the VS Code / Copilot version and the organisation policy. Continue is the suppo
 |---|---|---|
 | DEV-007 | "Explain what get_payments in src/payment_service.py does." | answer from the internal model |
 | DEV-008 | "Why does the connection fail? DB_PASSWORD=\"bz5B3cx4g0CWjuyUjPqm\"" | blocked by the guardrail – the model never sees the password |
+
+Both cards also work in Copilot Chat with the model `ollama-qwen` (Ollama provider).
 
 ## Limits
 

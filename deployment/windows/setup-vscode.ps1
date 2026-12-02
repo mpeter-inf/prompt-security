@@ -146,6 +146,8 @@ if (Test-Path $repo) {
   "http.proxySupport": "override",
   // MCP servers from .vscode/mcp.json
   "chat.mcp.enabled": true,
+  // GitHub Copilot: own models via the internal LLM gateway (Ollama-compatible, Prompt Security guardrail)
+  "github.copilot.chat.byok.ollamaEndpoint": "https://llm.$Domain",
   "continue.telemetryEnabled": false
 }
 "@
@@ -168,5 +170,7 @@ Next steps in VS Code:
   2. .vscode/mcp.json: click "Start" above both servers (or Ctrl+Shift+P > MCP: List Servers).
   3. Copilot Chat (Ctrl+Alt+I) > mode "Agent" > tools icon: enable the tools of both servers.
   4. Continue (side bar): select "ACME qwen (internal, protected)".
+     Copilot with the internal model: Chat > model picker > Manage Models > Ollama > ollama-qwen
+     (endpoint https://llm.$Domain; if Copilot ignores the workspace setting, add it to the user settings).
   5. Cards: DEV-001…006 in Copilot Chat, DEV-007/008 in Continue (https://code.$Domain > Developer workspace).
 "@

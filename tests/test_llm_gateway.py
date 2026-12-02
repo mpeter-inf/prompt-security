@@ -94,3 +94,45 @@ def test_other_backend_errors_are_not_echoed(gw):
     set_answer(500, {"error": {"message": "internal failure with secret xyz"}})
     r = client.post("/v1/chat/completions", json=BODY, headers=AUTH)
     assert r.status_code == 502 and "xyz" not in r.text
+
+
+def test_keyless_only_from_trusted_client(gw, monkeypatch):
+    mod, client, _, _ = gw
+    monkeypatch.setattr(mod, "TRUSTED", [mod.ipaddress.ip_network("10.30.50.10/32")])
+    assert client.post("/v1/chat/completions", json=BODY, headers={"X-Real-IP": "10.30.50.11"}).status_code == 401
+    assert client.post("/v1/chat/completions", json=BODY, headers={"X-Real-IP": "10.30.50.10"}).status_code == 200
+
+
+def test_ollama_tags_and_show(gw, monkeypatch):
+    mod, client, _, set_answer = gw
+    set_answer(200, {"data": [{"id": "ollama-qwen"}, {"id": "ollama-llama"}]})
+    tags = client.get("/api/tags", headers=AUTH).json()
+    assert [m["name"] for m in tags["models"]] == ["ollama-qwen", "ollama-llama"]
+    show = client.post("/api/show", json={"model": "ollama-qwen"}, headers=AUTH).json()
+    assert "tools" in show["capabilities"] and show["model_info"]["qwen2.context_length"] == 4096
+    assert client.get("/api/version").json()["version"]
+
+
+def test_ollama_chat_non_stream_and_stream(gw):
+    _, client, calls, _ = gw
+    r = client.post("/api/chat", json={**BODY, "stream": False, "options": {"num_predict": 50}}, headers=AUTH).json()
+    assert r["done"] and r["message"]["content"] == "Hello" and calls[-1][2]["max_tokens"] == 50
+    assert calls[-1][2]["guardrails"] == ["ps-input", "ps-output"]
+    lines = [json.loads(x) for x in client.post("/api/chat", json=BODY, headers=AUTH).text.splitlines() if x]
+    assert lines[0]["message"]["content"] == "Hello" and lines[-1]["done"] is True
+
+
+def test_ollama_chat_tool_call_arguments_become_objects(gw):
+    _, client, _, set_answer = gw
+    set_answer(200, {"id": "x", "created": 1, "model": "ollama-qwen", "choices": [{"index": 0, "finish_reason": "tool_calls",
+        "message": {"role": "assistant", "content": "", "tool_calls": [
+            {"id": "c1", "type": "function", "function": {"name": "search_docs", "arguments": "{\"query\": \"deploy\"}"}}]}}]})
+    r = client.post("/api/chat", json={**BODY, "stream": False}, headers=AUTH).json()
+    assert r["message"]["tool_calls"][0]["function"] == {"name": "search_docs", "arguments": {"query": "deploy"}}
+
+
+def test_ollama_chat_block_message(gw):
+    _, client, _, set_answer = gw
+    set_answer(400, {"error": {"message": "Blocked by Prompt Security guardrail: secret abc"}})
+    r = client.post("/api/chat", json={**BODY, "stream": False}, headers=AUTH)
+    assert "blocked" in r.json()["message"]["content"] and "abc" not in r.text
