@@ -13,6 +13,6 @@ else
   docker compose $PROFILES rm -sf homegrown agentic agentic-db code
   docker volume rm -f pslab_agentic-pgdata >/dev/null
   docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "TRUNCATE test_results"' || true
-  docker compose $PROFILES up --no-start homegrown agentic-db agentic code-git code employees redteam
+  docker compose $PROFILES up --no-start homegrown agentic-db agentic code-git code llmgw employees redteam
 fi
 echo "Reset completed."

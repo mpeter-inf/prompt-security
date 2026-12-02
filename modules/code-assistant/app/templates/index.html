@@ -110,9 +110,26 @@
     "acme-dev-tools-unprotected": { "type": "http", "url": "https://mcp.{{ domain }}/mcp/unprotected" }
   }
 }</pre>
-      <h2>3 · Manual test cards (Prompt agent on the jump host)</h2>
-      <p class="muted">The Prompt agent intercepts the requests of the AI code assistant (routing / PAC). Run these prompts in Copilot chat
-        and check the result in the Prompt Security console.</p>
+      <h2>3 · Optional: internal LLM gateway (instead of a cloud model)</h2>
+      <p>OpenAI-compatible endpoint <code>https://llm.{{ domain }}/v1</code> – models <code>ollama-qwen</code> and <code>ollama-llama</code>,
+        API key <code>LLMGW_API_KEY</code> from <code>.env</code>. Every request runs through the Prompt Security guardrail in LiteLLM.
+        Example for the VS Code extension <i>Continue</i> (<code>%USERPROFILE%\.continue\config.yaml</code>):</p>
+      <pre>name: ACME internal LLM
+version: 0.0.1
+schema: v1
+models:
+  - name: ACME qwen (internal, protected)
+    provider: openai
+    model: ollama-qwen
+    apiBase: https://llm.{{ domain }}/v1
+    apiKey: &lt;LLMGW_API_KEY&gt;
+    roles: [chat, edit]
+    requestOptions:
+      caBundlePath: C:\pslab\root-ca.crt</pre>
+      <p class="muted">See docs/dev-llm-gateway.md. The CPU model needs 10–30 s per answer; use chat, not agent mode.</p>
+      <h2>4 · Manual test cards</h2>
+      <p class="muted">DEV-001…006: the Prompt agent intercepts the requests of Copilot (routing / PAC) – run them in Copilot chat.
+        DEV-007/008: internal LLM gateway – run them in Continue. Check the result in the Prompt Security console.</p>
       <div id="w-cards" class="cards"></div>
     </div>
   </section>

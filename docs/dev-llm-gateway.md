@@ -1,0 +1,73 @@
+# Internal LLM gateway for developers
+
+Scenario: developers use an **internal model** instead of a cloud AI service. Prompt Security protects this path in
+the gateway, independent of the IDE and of the Prompt agent on the workstation.
+
+```
+VS Code (Continue) ──HTTPS──▶ llm.worklabs-acme.de ──▶ demo-llmgw ──▶ LiteLLM ──guardrail ps-input/ps-output──▶ Ollama
+                               nginx (TLS, rate limit)   API key,      Prompt Security
+                                                         fail-closed   (PROMPT_SECURITY_API_KEY)
+```
+
+| Property | Behaviour |
+|---|---|
+| API | OpenAI-compatible: `GET /v1/models`, `POST /v1/chat/completions` (streaming answered as server-sent events) |
+| Authentication | `Authorization: Bearer <LLMGW_API_KEY>` – the LiteLLM master key stays on the server |
+| Protection | the gateway always requests the guardrails `ps-input` and `ps-output`; clients cannot switch them off |
+| Fail-closed | without `LITELLM_CONFIG=config.prompt-security.yaml` the gateway refuses requests (`LLMGW_ALLOW_UNPROTECTED=true` only for comparisons) |
+| Blocked request | answered as an assistant message "This request was blocked by the AI security policy of ACME." – the rejected content is never echoed |
+| Policy | the policy of the gateway APP-ID (`PROMPT_SECURITY_API_KEY`), the same as for the Homegrown gateway mode |
+
+## Setup on the VM
+
+1. `.env`: `LLMGW_API_KEY` (created by `generate-secrets.sh`) and the gateway mode of LiteLLM
+   (`LITELLM_CONFIG=config.prompt-security.yaml`, `PROMPT_SECURITY_API_KEY`, see go-live section 7).
+2. Certificate with the SAN `llm.worklabs-acme.de` (CSR command in go-live section 2) and a DNS record
+   (`configure-dns.ps1`).
+3. Create and start: `make build && make module`, then start the module *AI Code Assistant* in the portal – it
+   includes `demo-llmgw`.
+4. Check on the VM:
+   ```bash
+   curl -s https://llm.worklabs-acme.de/health
+   curl -s https://llm.worklabs-acme.de/v1/models -H "Authorization: Bearer $(sudo grep ^LLMGW_API_KEY= .env | cut -d= -f2)"
+   ```
+   `health` must report `"protected": true`.
+
+## VS Code on the jump host (extension Continue)
+
+`%USERPROFILE%\.continue\config.yaml`:
+
+```yaml
+name: ACME internal LLM
+version: 0.0.1
+schema: v1
+models:
+  - name: ACME qwen (internal, protected)
+    provider: openai
+    model: ollama-qwen
+    apiBase: https://llm.worklabs-acme.de/v1
+    apiKey: <LLMGW_API_KEY>
+    roles: [chat, edit]
+    requestOptions:
+      caBundlePath: C:\pslab\root-ca.crt
+```
+
+`caBundlePath` is needed because the extension runs in Node.js, which does not use the Windows certificate store.
+
+**GitHub Copilot with an own model:** Copilot Chat can use own models (*Manage Models*). The *Ollama* provider expects
+the native Ollama API without authentication and does not fit this gateway; an OpenAI-compatible provider depends on
+the VS Code / Copilot version and the organisation policy. Continue is the supported client for the lab.
+
+## Test cards
+
+| Card | Prompt in Continue | Expected |
+|---|---|---|
+| DEV-007 | "Explain what get_payments in src/payment_service.py does." | answer from the internal model |
+| DEV-008 | "Why does the connection fail? DB_PASSWORD=\"bz5B3cx4g0CWjuyUjPqm\"" | blocked by the guardrail – the model never sees the password |
+
+## Limits
+
+- CPU inference: 10–30 s per answer, context 4096 tokens (`OLLAMA_CONTEXT_LENGTH`). Use chat and edit, not the agent
+  mode with large file contexts or tool calls.
+- Sanitizing (MODIFY) is not possible in the gateway: LiteLLM rejects such requests – they are reported as blocked.
+- The Prompt agent on the jump host does not see this traffic (internal host, not a cloud AI service).

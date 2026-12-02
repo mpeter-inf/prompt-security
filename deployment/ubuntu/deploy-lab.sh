@@ -20,7 +20,7 @@ docker compose $PROFILES build
 echo "==> Starting core services"
 docker compose up -d
 echo "==> Creating demo module containers (not started – start them via the portal)"
-docker compose $PROFILES up --no-start homegrown agentic-db agentic code-git code employees redteam
+docker compose $PROFILES up --no-start homegrown agentic-db agentic code-git code llmgw employees redteam
 echo "==> Pulling models (may take several minutes on the first run)"
 docker compose logs -f ollama-init &
 LOGPID=$!
