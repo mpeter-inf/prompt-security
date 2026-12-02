@@ -19,6 +19,8 @@ function browserName() {
   return ua.includes("Edg/") ? "Edge" : ua.includes("Chrome/") ? "Chrome" : ua.includes("Firefox/") ? "Firefox" : "other";
 }
 
+const RECORD = ["blocked", "redacted", "warned", "allowed"];  // one click records the observed outcome
+
 async function render() {
   data = await (await fetch("/api/catalog")).json();
   const obs = await (await fetch("/api/observations")).json();
@@ -36,12 +38,12 @@ async function render() {
       <p><b>Expected:</b> ${esc(c.expected_extension)}</p>
       <div class="preview muted" id="pv-${esc(c.id)}"></div>
       <div class="row">
-        <select data-outcome><option value="" selected disabled>observed outcome …</option>${data.outcomes.map(o => `<option>${o}</option>`).join("")}</select>
         <input type="text" data-service placeholder="AI service, e.g. chatgpt.com">
-      </div>
-      <div class="row">
         <input type="text" data-note placeholder="note (optional)">
-        <button class="primary" data-save="${esc(c.id)}">Record result</button>
+      </div>
+      <div class="row record">
+        <span class="muted">Record result:</span>
+        ${RECORD.map(o => `<button class="${OC[o] || ""}" data-save="${esc(c.id)}" data-outcome="${o}">${o}</button>`).join("")}
       </div>
     </article>`;
   }).join("");
@@ -68,8 +70,7 @@ $("#cards").addEventListener("click", async e => {
       out.innerHTML = `Policy preview: <span class="badge ${DC[r.decision] || ""}">${esc(r.decision)}</span> ${esc(v)}${r.simulated ? " · simulated" : ""}`;
     } catch (err) { out.textContent = `Preview failed: ${err}`; }
   } else if (b.dataset.save) {
-    if (!$("[data-outcome]", card).value) { $("[data-outcome]", card).focus(); return; }
-    const body = { card_id: b.dataset.save, outcome: $("[data-outcome]", card).value, ai_service: $("[data-service]", card).value || null,
+    const body = { card_id: b.dataset.save, outcome: b.dataset.outcome, ai_service: $("[data-service]", card).value || null,
       note: $("[data-note]", card).value || null, browser: browserName(), tester: $("#tester").value || null };
     const r = await fetch("/api/observations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     b.textContent = r.ok ? "Recorded" : "Error";

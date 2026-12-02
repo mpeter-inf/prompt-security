@@ -22,3 +22,7 @@ a.button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px sol
 .stat b { display: block; font-size: 22px; }
 .stat span { color: var(--muted); font-size: 12px; }
 code { font-family: var(--mono); font-size: 13px; }
+.record button { text-transform: capitalize; }
+.record button.ok { background: var(--ok-bg); color: var(--ok); }
+.record button.warn { background: var(--warn-bg); color: var(--warn); }
+.record button.bad { background: var(--bad-bg); color: var(--bad); }
