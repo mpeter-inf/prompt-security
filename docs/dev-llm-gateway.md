@@ -35,6 +35,9 @@ VS Code (Continue) ──HTTPS──▶ llm.worklabs-acme.de ──▶ demo-llmg
 
 ## VS Code on the jump host (extension Continue)
 
+`deployment\windows\setup-vscode.ps1` writes this configuration (asks for the API key) together with the other VS Code
+settings. Manual configuration:
+
 `%USERPROFILE%\.continue\config.yaml`:
 
 ```yaml
