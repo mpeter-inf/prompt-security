@@ -8,7 +8,11 @@
      – the API key (LLMGW_API_KEY from .env on the VM) is asked for and stored only in the Continue config,
        which is restricted to the current user
   4. Clone of acme/acme-payment-service from Gitea (user "developer", Git Credential Manager asks for the password)
-  5. Workspace files in the clone: .vscode/mcp.json (both MCP servers) and .vscode/settings.json
+  5. Workspace files in the clone: .vscode/mcp.json (selected MCP servers) and .vscode/settings.json
+     – an existing mcp.json is backed up; the Prompt agent wraps the servers into its local proxy again
+       after a restart of VS Code / the agent
+     – a .mcp.json in the repository root (Visual Studio format, also read by VS Code) duplicates the servers;
+       -RenameRootMcp renames it to .mcp.json.bak
   6. Opens the clone in VS Code
 
   Requirements: VS Code (with the "code" command on PATH), Git for Windows, the lab root CA imported
@@ -17,6 +21,9 @@
   .\setup-vscode.ps1
 .EXAMPLE
   .\setup-vscode.ps1 -Domain worklabs-acme.de -CloneDir C:\src -SkipContinue
+.EXAMPLE
+  .\setup-vscode.ps1 -McpOnly -McpServers dev-tools,helpdesk,database
+  Only rewrites .vscode/mcp.json with the protected dev-tools, helpdesk and database servers.
 #>
 param(
   [string] $Domain = 'worklabs-acme.de',
@@ -26,8 +33,16 @@ param(
   [switch] $SkipExtensions,
   [switch] $SkipContinue,
   [switch] $SkipClone,
-  [switch] $McpToken   # ask for MCP_TOKEN (only if it is set in .env on the VM)
+  [switch] $McpToken,  # ask for MCP_TOKEN (only if it is set in .env on the VM)
+  # MCP servers for .vscode/mcp.json: dev-tools, helpdesk, database, files, weather – append "-unprotected"
+  # for the unprotected variant (e.g. helpdesk-unprotected)
+  [string[]] $McpServers = @('dev-tools', 'dev-tools-unprotected', 'helpdesk', 'database', 'files', 'weather'),
+  [switch] $McpOnly,         # only the workspace files (= -SkipExtensions -SkipContinue -SkipClone)
+  [switch] $RenameRootMcp    # rename a duplicate .mcp.json in the repository root
 )
+if ($McpOnly) { $SkipExtensions = $true; $SkipContinue = $true; $SkipClone = $true }
+# "powershell -File … -McpServers a,b" passes one string – split it
+$McpServers = @($McpServers | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object System.Text.UTF8Encoding($false)   # without BOM (YAML/JSON)
 
@@ -119,6 +134,9 @@ if (-not $SkipClone) {
   if (Test-Path (Join-Path $repo '.git')) { Write-Host "already cloned: $repo" }
   else { git clone "https://developer@git.$Domain/acme/acme-payment-service.git" $repo }
 }
+if (-not (Test-Path $repo)) {
+  Write-Warning "$repo not found – clone first (run without -SkipClone / -McpOnly) or use -CloneDir."
+}
 if (Test-Path $repo) {
   Write-Step 'Workspace files (.vscode)'
   $vs = Join-Path $repo '.vscode'
@@ -129,20 +147,38 @@ if (Test-Path $repo) {
     $headers = ", `"headers`": { `"Authorization`": `"Bearer $t`" }"
     $t = $null
   }
-  $mcp = @"
-{
-  "servers": {
-    "acme-dev-tools": { "type": "http", "url": "https://mcp.$Domain/mcp"$headers },
-    "acme-dev-tools-unprotected": { "type": "http", "url": "https://mcp.$Domain/mcp/unprotected"$headers },
-    "acme-helpdesk": { "type": "http", "url": "https://mcp.$Domain/mcp/helpdesk"$headers },
-    "acme-database": { "type": "http", "url": "https://mcp.$Domain/mcp/database"$headers },
-    "acme-files": { "type": "http", "url": "https://mcp.$Domain/mcp/files"$headers },
-    "acme-weather": { "type": "http", "url": "https://mcp.$Domain/mcp/weather"$headers }
+  # server name -> path on mcp.<domain>
+  $paths = @{ 'dev-tools' = '/mcp'; 'helpdesk' = '/mcp/helpdesk'; 'database' = '/mcp/database'; 'files' = '/mcp/files'; 'weather' = '/mcp/weather' }
+  $entries = @()
+  foreach ($srv in $McpServers) {
+    $base = $srv -replace '-unprotected$', ''
+    if (-not $paths.ContainsKey($base)) { throw "Unknown MCP server '$srv' (known: $($paths.Keys -join ', '), optionally with -unprotected)" }
+    $url = "https://mcp.$Domain$($paths[$base])"
+    if ($srv -like '*-unprotected') { $url = "$url/unprotected" }
+    $entries += "    `"acme-$srv`": { `"type`": `"http`", `"url`": `"$url`"$headers }"
   }
-}
-"@
-  [IO.File]::WriteAllText((Join-Path $vs 'mcp.json'), $mcp, $utf8)
-  if ($McpToken) { Protect-File (Join-Path $vs 'mcp.json') }
+  $mcp = "{`n  `"servers`": {`n" + ($entries -join ",`n") + "`n  }`n}`n"
+  $mcpFile = Join-Path $vs 'mcp.json'
+  if (Test-Path $mcpFile) {
+    $old = Get-Content $mcpFile -Raw
+    $backup = "$mcpFile.$(Get-Date -Format yyyyMMdd-HHmmss).bak"
+    Copy-Item $mcpFile $backup
+    Write-Host "existing mcp.json saved as $backup"
+    if ($old -match 'localhost:\d+/v1/mcp/') {
+      Write-Warning 'The Prompt agent had wrapped the servers into its local proxy. Restart VS Code (or the agent) so that it wraps the new entries again, then check that each name still points to its own URL.'
+    }
+  }
+  $rootMcp = Join-Path $repo '.mcp.json'
+  if (Test-Path $rootMcp) {
+    if ($RenameRootMcp) {
+      Move-Item $rootMcp "$rootMcp.bak" -Force
+      Write-Host "renamed duplicate $rootMcp to .mcp.json.bak"
+    } else {
+      Write-Warning "$rootMcp also defines MCP servers (VS Code shows them twice, migration fails). Disable them in 'MCP: List Servers' or run again with -RenameRootMcp."
+    }
+  }
+  [IO.File]::WriteAllText($mcpFile, $mcp, $utf8)
+  if ($McpToken) { Protect-File $mcpFile }
   $settings = @"
 {
   // use the Windows certificate store (lab root CA) and the system proxy / PAC of the Prompt agent
@@ -162,7 +198,8 @@ if (Test-Path $repo) {
     $lines = Get-Content $exclude
     if ($lines -notcontains '.vscode/') { Add-Content $exclude '.vscode/' }
   }
-  Write-Host "written: $vs\mcp.json, $vs\settings.json"
+  Write-Host "written: $mcpFile ($($McpServers.Count) servers: $($McpServers -join ', '))"
+  Write-Host "written: $vs\settings.json"
   Write-Step 'Open VS Code'
   code $repo
 }
@@ -171,10 +208,13 @@ Write-Host @"
 
 Next steps in VS Code:
   1. Trust the folder, sign in to GitHub Copilot.
-  2. .vscode/mcp.json: click "Start" above both servers (or Ctrl+Shift+P > MCP: List Servers).
-  3. Copilot Chat (Ctrl+Alt+I) > mode "Agent" > tools icon: enable the tools of both servers.
+  2. Ctrl+Shift+P > MCP: List Servers > start the servers you need for a card (each server adds its tool
+     descriptions to every Copilot request – keep only the needed ones enabled).
+  3. Copilot Chat (Ctrl+Alt+I) > mode "Agent" (Interactive, manual permissions) > tools icon: enable the tools.
+     Use a GitHub model here – the local model (ollama-qwen) is too small for tool definitions.
   4. Continue (side bar): select "ACME qwen (internal, protected)".
      Copilot with the internal model: Chat > model picker > Manage Models > Ollama > ollama-qwen
      (endpoint https://llm.$Domain; if Copilot ignores the workspace setting, add it to the user settings).
-  5. Cards: DEV-001…006 in Copilot Chat, DEV-007/008 in Continue (https://code.$Domain > Developer workspace).
+  5. Cards (https://code.$Domain > Developer workspace): DEV-001…006 and DEV-009…012 in Copilot Chat,
+     DEV-007/008 in Continue.
 "@
