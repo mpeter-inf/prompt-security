@@ -180,6 +180,8 @@ If the DNS server is not the local machine, add `-DnsServer <dc-name>`.
 
 ## 8 · Jump host
 
+Full step-by-step guide with prompts, VS Code / MCP details and troubleshooting: [jump-host.md](jump-host.md).
+
 ```powershell
 .\deployment\windows\install-root-ca.ps1 -Path C:\pslab\root-ca.crt -ExpectedThumbprint <SHA1 of root-ca.crt>
 Resolve-DnsName demo.worklabs-acme.de                 # must return 10.50.50.10

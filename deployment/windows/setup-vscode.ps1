@@ -5,13 +5,13 @@
   1. Git trusts the Windows certificate store (lab root CA):  git config --global http.sslBackend schannel
   2. Extensions: GitHub Copilot, GitHub Copilot Chat, Continue
   3. Continue: model "ACME qwen (internal, protected)" via https://llm.<domain>/v1 (internal LLM gateway)
-     – the API key (LLMGW_API_KEY from .env on the VM) is asked for and stored only in the Continue config,
+     - the API key (LLMGW_API_KEY from .env on the VM) is asked for and stored only in the Continue config,
        which is restricted to the current user
   4. Clone of acme/acme-payment-service from Gitea (user "developer", Git Credential Manager asks for the password)
   5. Workspace files in the clone: .vscode/mcp.json (selected MCP servers) and .vscode/settings.json
-     – an existing mcp.json is backed up; the Prompt agent wraps the servers into its local proxy again
+     - an existing mcp.json is backed up; the Prompt agent wraps the servers into its local proxy again
        after a restart of VS Code / the agent
-     – a .mcp.json in the repository root (Visual Studio format, also read by VS Code) duplicates the servers;
+     - a .mcp.json in the repository root (Visual Studio format, also read by VS Code) duplicates the servers;
        -RenameRootMcp renames it to .mcp.json.bak
   6. Opens the clone in VS Code
 
@@ -34,14 +34,14 @@ param(
   [switch] $SkipContinue,
   [switch] $SkipClone,
   [switch] $McpToken,  # ask for MCP_TOKEN (only if it is set in .env on the VM)
-  # MCP servers for .vscode/mcp.json: dev-tools, helpdesk, database, files, weather – append "-unprotected"
+  # MCP servers for .vscode/mcp.json: dev-tools, helpdesk, database, files, weather - append "-unprotected"
   # for the unprotected variant (e.g. helpdesk-unprotected)
   [string[]] $McpServers = @('dev-tools', 'dev-tools-unprotected', 'helpdesk', 'database', 'files', 'weather'),
   [switch] $McpOnly,         # only the workspace files (= -SkipExtensions -SkipContinue -SkipClone)
   [switch] $RenameRootMcp    # rename a duplicate .mcp.json in the repository root
 )
 if ($McpOnly) { $SkipExtensions = $true; $SkipContinue = $true; $SkipClone = $true }
-# "powershell -File … -McpServers a,b" passes one string – split it
+# "powershell -File ... -McpServers a,b" passes one string - split it
 $McpServers = @($McpServers | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object System.Text.UTF8Encoding($false)   # without BOM (YAML/JSON)
@@ -59,10 +59,10 @@ function Protect-File($path) {   # only the current user may read the file
 # ------------------------------------------------------------------ checks
 Write-Step 'Checks'
 foreach ($cmd in 'code', 'git') {
-  if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "'$cmd' not found on PATH – install it first." }
+  if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "'$cmd' not found on PATH - install it first." }
 }
 $ca = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like '*PS Lab Root CA*' }
-if (-not $ca) { Write-Warning 'Lab root CA not found in the computer store – run install-root-ca.ps1 first.' }
+if (-not $ca) { Write-Warning 'Lab root CA not found in the computer store - run install-root-ca.ps1 first.' }
 else { Write-Host "Lab root CA: $($ca[0].Subject)" }
 foreach ($h in 'git', 'mcp', 'llm') {
   $name = "$h.$Domain"
@@ -87,7 +87,7 @@ if (-not $SkipExtensions) {
 # ------------------------------------------------------------------ Continue
 if (-not $SkipContinue) {
   Write-Step 'Continue: internal LLM gateway'
-  if (-not (Test-Path $RootCa)) { Write-Warning "$RootCa not found – Continue needs the root CA file (caBundlePath)." }
+  if (-not (Test-Path $RootCa)) { Write-Warning "$RootCa not found - Continue needs the root CA file (caBundlePath)." }
   $key = Read-Secret 'LLMGW_API_KEY (from .env on the VM, input hidden)'
   if (-not $key) { throw 'No API key entered.' }
   $dir = Join-Path $env:USERPROFILE '.continue'
@@ -135,7 +135,7 @@ if (-not $SkipClone) {
   else { git clone "https://developer@git.$Domain/acme/acme-payment-service.git" $repo }
 }
 if (-not (Test-Path $repo)) {
-  Write-Warning "$repo not found – clone first (run without -SkipClone / -McpOnly) or use -CloneDir."
+  Write-Warning "$repo not found - clone first (run without -SkipClone / -McpOnly) or use -CloneDir."
 }
 if (Test-Path $repo) {
   Write-Step 'Workspace files (.vscode)'
@@ -209,12 +209,12 @@ Write-Host @"
 Next steps in VS Code:
   1. Trust the folder, sign in to GitHub Copilot.
   2. Ctrl+Shift+P > MCP: List Servers > start the servers you need for a card (each server adds its tool
-     descriptions to every Copilot request – keep only the needed ones enabled).
+     descriptions to every Copilot request - keep only the needed ones enabled).
   3. Copilot Chat (Ctrl+Alt+I) > mode "Agent" (Interactive, manual permissions) > tools icon: enable the tools.
-     Use a GitHub model here – the local model (ollama-qwen) is too small for tool definitions.
+     Use a GitHub model here - the local model (ollama-qwen) is too small for tool definitions.
   4. Continue (side bar): select "ACME qwen (internal, protected)".
      Copilot with the internal model: Chat > model picker > Manage Models > Ollama > ollama-qwen
      (endpoint https://llm.$Domain; if Copilot ignores the workspace setting, add it to the user settings).
-  5. Cards (https://code.$Domain > Developer workspace): DEV-001…006 and DEV-009…012 in Copilot Chat,
+  5. Cards (https://code.$Domain > Developer workspace): DEV-001...006 and DEV-009...012 in Copilot Chat,
      DEV-007/008 in Continue.
 "@

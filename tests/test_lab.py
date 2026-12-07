@@ -270,3 +270,12 @@ def test_gateway_rewrite_rejected_500_is_block_without_forwarding(homegrown, mon
     r = asyncio.run(hg.run(hg.RunRequest(prompt="IBAN DE02 1203 0000 0000 2020 51", mode="protected", integration="gateway")))
     assert r["decision"] == BLOCK and r["forwarded_prompt"] is None and "DE02" not in r["final_text"]
     assert any("sanitize" in n for n in r["notes"])
+
+
+def test_powershell_scripts_are_ascii():
+    """Windows PowerShell 5.1 reads UTF-8 without BOM as ANSI – non-ASCII characters (e.g. an en dash) break the
+    parser ("Unexpected token"). Keep every .ps1 file plain ASCII."""
+    for f in (ROOT / "deployment" / "windows").glob("*.ps1"):
+        text = f.read_bytes()
+        bad = [i for i, b in enumerate(text) if b > 127]
+        assert not bad, f"{f.name}: non-ASCII byte at offset {bad[0]}"

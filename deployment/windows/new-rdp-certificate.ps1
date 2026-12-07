@@ -42,14 +42,14 @@ _continue_ = "ipaddress=$IpAddress&"
   $infPath = Join-Path $WorkDir 'jump.inf'
   Set-Content -Path $infPath -Value $inf -Encoding ASCII
   certreq.exe -new -machine $infPath (Join-Path $WorkDir 'jump.csr')
-  Write-Host "CSR created: $(Join-Path $WorkDir 'jump.csr') – sign it on the Ubuntu host."
+  Write-Host "CSR created: $(Join-Path $WorkDir 'jump.csr') - sign it on the Ubuntu host."
 }
 else {
   if (-not $CertificatePath) { throw 'Specify -CertificatePath.' }
   certreq.exe -accept -machine $CertificatePath
   $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($CertificatePath)
   $installed = Get-ChildItem Cert:\LocalMachine\My | Where-Object Thumbprint -eq $cert.Thumbprint
-  if (-not $installed.HasPrivateKey) { throw 'Certificate without private key – does not match the CSR.' }
+  if (-not $installed.HasPrivateKey) { throw 'Certificate without private key - does not match the CSR.' }
   $ts = Get-CimInstance -Namespace root\cimv2\TerminalServices -ClassName Win32_TSGeneralSetting -Filter "TerminalName='RDP-tcp'"
   Set-CimInstance -InputObject $ts -Property @{ SSLCertificateSHA1Hash = $cert.Thumbprint }
   # NETWORK SERVICE (TermService) needs read access to the key
