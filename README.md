@@ -125,6 +125,11 @@ Then open these in the browser:
 - `https://redteam.worklabs-acme.de` – Red Teaming module (targets, local scans, OWASP mapping)
 - `https://llm.worklabs-acme.de/v1` – internal LLM gateway for developers (module AI Code Assistant)
 
+### Jump host
+
+Setup and tests on the Windows jump host (root CA, login, browser extension, Prompt agent, VS Code with Copilot,
+MCP servers, internal LLM gateway, troubleshooting): [docs/jump-host.md](docs/jump-host.md).
+
 ### Login
 
 The portal and all module UIs (`demo`, `chat`, `agentic`, `code`, `employees`, `redteam`) are behind one login: nginx asks

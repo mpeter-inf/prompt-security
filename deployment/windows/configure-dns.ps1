@@ -3,7 +3,7 @@
   Creates the DNS A records of the AI Security Demo Lab on the domain controller (DNS server). Idempotent.
 .DESCRIPTION
   All lab host names point to the Ubuntu Docker host (nginx publishes port 443 for every module):
-    demo, portal, chat, homegrown, agentic, code, git, mcp, employees, redteam, llm  →  DockerHostIp
+    demo, portal, chat, homegrown, agentic, code, git, mcp, employees, redteam, llm  ->  DockerHostIp
   Existing records with a different IP are corrected. Use -WhatIf to preview the changes.
   Requires the DnsServer PowerShell module (DNS server role / RSAT DNS tools) and DNS admin rights.
 .EXAMPLE

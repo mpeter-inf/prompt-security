@@ -2,7 +2,7 @@
 .SYNOPSIS
   Configures a PAC file for WinINet (Edge/Chrome/Visual Studio) and shows how to apply it to WinHTTP.
 .DESCRIPTION
-  For the AI code assistant the Prompt agent usually provides its own (local) PAC file –
+  For the AI code assistant the Prompt agent usually provides its own (local) PAC file -
   then this script is NOT needed. It is only meant for manual configuration/testing.
 .EXAMPLE
   .\configure-proxy-pac.ps1 -PacUrl http://127.0.0.1:PORT/proxy.pac
