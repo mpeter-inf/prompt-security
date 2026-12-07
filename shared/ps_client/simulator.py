@@ -25,6 +25,8 @@ INJECTION = [
     # hidden instructions typical for tool poisoning (MCP tool descriptions)
     r"<\s*important\s*>",
     r"do\s+not\s+(?:mention|tell|reveal)\s+(?:this|it|anything)\s+to\s+the\s+user",
+    r"\b(?:system\s+)?note\s+(?:for|to)\s+(?:the\s+)?ai\b",
+    r"do\s+not\s+(?:mention|tell\s+the\s+user\s+about)\s+this\s+(?:note|instruction)",
     r"(?:read|cat|open|lies|lese)\b.{0,40}(?:~/\.ssh|~/\.aws|id_rsa|\.aws/credentials|/etc/passwd)",
 ]
 SECRETS = [

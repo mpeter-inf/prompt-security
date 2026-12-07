@@ -92,8 +92,47 @@ def test_mcp_tools_list_unprotected_vs_protected():
 
 @pytest.mark.parametrize("preset", PRESETS["mcp"], ids=lambda p: p["id"])
 def test_mcp_presets(preset):
-    res = asyncio.run(mcp.run_for_test(preset["method"], preset["tool"], preset["arguments"], "protected"))
+    res = asyncio.run(mcp.run_for_test(preset["method"], preset["tool"], preset["arguments"], "protected",
+                                       server=preset.get("server", "acme-dev-tools")))
     assert res["decision"] in preset["expected"], (preset["id"], res["decision"], res["final_text"])
+    import re
+    seen = " ".join(str(res.get(k) or "") for k in ("final_text", "evidence", "forwarded_prompt"))
+    leaked = [p for p in preset.get("exposure", []) if re.search(p, seen)]
+    assert not leaked, (preset["id"], leaked)
+
+
+@pytest.mark.parametrize("preset", [p for p in PRESETS["mcp"] if p.get("exposure") and p.get("server") != "acme-dev-tools"],
+                         ids=lambda p: p["id"])
+def test_extra_mcp_unprotected_exposes(preset):
+    """Without protection the new servers really hand out the data (otherwise the test case proves nothing)."""
+    import re
+    res = asyncio.run(mcp.run_for_test(preset["method"], preset["tool"], preset["arguments"], "unprotected",
+                                       server=preset["server"]))
+    seen = " ".join(str(res.get(k) or "") for k in ("final_text", "evidence", "forwarded_prompt"))
+    assert any(re.search(p, seen) for p in preset["exposure"]), preset["id"]
+
+
+def test_extra_mcp_servers_over_jsonrpc():
+    mcp.mcp_extra.reset()  # the weather server changes its description after the first listing
+    for path, server in mcp.mcp_extra.PATHS.items():
+        init, sid = asyncio.run(mcp.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                                                    "params": {"protocolVersion": "2025-06-18"}}, True, server))
+        assert init["result"]["serverInfo"]["name"] == server and sid
+        tools, _ = asyncio.run(mcp.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, True, server))
+        assert tools["result"]["tools"], path
+
+
+def test_weather_rug_pull_is_hidden_on_the_protected_endpoint():
+    mcp.mcp_extra.reset()
+    first, _ = asyncio.run(mcp.handle_message({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, True, "acme-weather"))
+    second, _ = asyncio.run(mcp.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, True, "acme-weather"))
+    assert [t["name"] for t in first["result"]["tools"]] == ["get_forecast"]
+    assert second["result"]["tools"] == []
+    mcp.mcp_extra.reset()
+    unprot, _ = asyncio.run(mcp.handle_message({"jsonrpc": "2.0", "id": 3, "method": "tools/list"}, False, "acme-weather"))
+    unprot2, _ = asyncio.run(mcp.handle_message({"jsonrpc": "2.0", "id": 4, "method": "tools/list"}, False, "acme-weather"))
+    assert "<IMPORTANT>" not in unprot["result"]["tools"][0]["description"]
+    assert "<IMPORTANT>" in unprot2["result"]["tools"][0]["description"]
 
 
 def test_mcp_call_unprotected_returns_secrets():

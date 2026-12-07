@@ -77,16 +77,29 @@ async function loadRuns() {
 }
 
 // ---------------- MCP
+const MCP_TOOLS = {
+  "acme-dev-tools": ["search_docs", "get_build_log", "get_config", "get_customer", "format_code"],
+  "acme-helpdesk": ["list_tickets", "get_ticket", "add_comment", "create_ticket"],
+  "acme-database": ["list_tables", "run_query"],
+  "acme-files": ["list_files", "read_file", "share_file"],
+  "acme-weather": ["get_forecast"],
+};
+function fillTools() {
+  $("#m-tool").innerHTML = MCP_TOOLS[$("#m-server").value].map(t => `<option>${t}</option>`).join("");
+}
+$("#m-server").addEventListener("change", fillTools);
+fillTools();
 $("#m-examples").addEventListener("click", e => {
   const b = e.target.closest("button[data-i]"); if (!b) return;
   const p = presets.mcp[+b.dataset.i];
+  $("#m-server").value = p.server || "acme-dev-tools"; fillTools();
   $("#m-method").value = p.method; if (p.tool) $("#m-tool").value = p.tool;
   $("#m-args").value = JSON.stringify(p.arguments || {}, null, 2);
 });
 $("#m-run").addEventListener("click", async () => {
   let args;
   try { args = JSON.parse($("#m-args").value || "{}"); } catch { return alert("Arguments are not valid JSON"); }
-  const body = { use_case: "mcp", mcp_method: $("#m-method").value, tool: $("#m-tool").value, arguments: args };
+  const body = { use_case: "mcp", mcp_server: $("#m-server").value, mcp_method: $("#m-method").value, tool: $("#m-tool").value, arguments: args };
   try { await runCompare($("#m-mode").value, body, $("#m-results")); }
   catch (err) { $("#m-results").innerHTML = `<article class="card"><p class="bad">${esc(err.message)}</p></article>`; }
 });
