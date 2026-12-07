@@ -20,6 +20,7 @@
   <div class="badges">
     {% if simulated %}<span class="badge warn" title="Prompt Security decisions are simulated locally">SECURITY_MODE: SIMULATION</span>
     {% else %}<span class="badge ok">SECURITY_MODE: API</span>{% endif %}
+    {% if auth_enabled %}<a class="button back" href="/logout" title="Sign out of the lab">Sign out</a>{% endif %}
   </div>
 </header>
 

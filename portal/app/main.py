@@ -6,6 +6,7 @@ import asyncio
 import csv
 import io
 import json
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,13 +15,14 @@ from typing import Literal
 import httpx
 import yaml
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from ps_client import PromptSecurityClient
 
+from . import auth
 from .db import Store
 from .runner import JobStore, execute, load_cases
 
@@ -30,6 +32,7 @@ TEST_CASES_DIR = Path(os.getenv("TEST_CASES_DIR", "/test_cases"))
 LIFECYCLE_URL = os.getenv("LIFECYCLE_URL", "http://lab-lifecycle:8000").rstrip("/")
 LIFECYCLE_TOKEN = os.getenv("LIFECYCLE_TOKEN", "")
 LAB_DOMAIN = os.getenv("LAB_DOMAIN", "worklabs-acme.de")
+log = logging.getLogger("portal")
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -56,9 +59,64 @@ def module_api(module_id: str) -> str | None:
     return None
 
 
+# ------------------------------------------------------------------ Login (nginx auth_request → /auth/check)
+def _client_ip(request: Request) -> str:
+    return request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+
+
+@app.get("/auth/check")
+async def auth_check(request: Request):
+    if auth.DISABLED:
+        return Response(status_code=204)
+    user = auth.verify(request.cookies.get(auth.COOKIE))
+    return Response(status_code=204, headers={"X-Lab-User": user}) if user else Response(status_code=401)
+
+
+def _login_page(request: Request, nxt: str, error: str | None = None, status: int = 200):
+    return templates.TemplateResponse(request, "login.html", {"next": nxt, "error": error,
+                                                              "configured": auth.configured()}, status_code=status)
+
+
+@app.get("/login", response_class=HTMLResponse)
+async def login_form(request: Request, next: str | None = None):
+    nxt = auth.safe_next(next)
+    if auth.DISABLED or auth.verify(request.cookies.get(auth.COOKIE)):
+        return RedirectResponse(nxt, status_code=303)
+    return _login_page(request, nxt)
+
+
+@app.post("/login")
+async def login(request: Request):
+    from urllib.parse import parse_qs
+    form = {k: v[0] for k, v in parse_qs((await request.body()).decode("utf-8", "replace")).items()}
+    nxt, ip = auth.safe_next(form.get("next")), _client_ip(request)
+    if auth.locked(ip):
+        log.warning("login locked for %s", ip)
+        return _login_page(request, nxt, "Too many failed attempts – please wait five minutes.", 429)
+    if not auth.check_credentials(form.get("user", ""), form.get("password", "")):
+        auth.record_failure(ip)
+        await asyncio.sleep(1)  # slows down guessing
+        log.warning("failed login from %s", ip)
+        return _login_page(request, nxt, "Wrong user name or password.", 401)
+    auth.reset_failures(ip)
+    log.info("login %s from %s", auth.USER, ip)
+    resp = RedirectResponse(nxt, status_code=303)
+    resp.set_cookie(value=auth.sign(auth.USER), **auth.cookie_args())
+    return resp
+
+
+@app.get("/logout")
+async def logout():
+    resp = RedirectResponse("/login", status_code=303)
+    args = auth.cookie_args()
+    resp.delete_cookie(args["key"], domain=args["domain"], path="/", secure=True, httponly=True, samesite="lax")
+    return resp
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    return templates.TemplateResponse(request, "index.html", {"simulated": ps.simulated, "security_mode": ps.mode})
+    return templates.TemplateResponse(request, "index.html", {"simulated": ps.simulated, "security_mode": ps.mode,
+                                                              "auth_enabled": not auth.DISABLED})
 
 
 @app.get("/health")

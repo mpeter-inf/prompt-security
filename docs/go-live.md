@@ -96,6 +96,9 @@ creates the module containers.
 
 **Gate:** `docker compose ps` shows all core services as `running` (healthy), and `lab-ollama-init` exited with code 0.
 
+**Login:** `https://demo.worklabs-acme.de` redirects to the login page. User `lab`, password from
+`sudo grep ^LAB_ADMIN_PASSWORD= .env`. One login covers the portal and all module UIs.
+
 ## 5 · Smoke test
 
 ```bash

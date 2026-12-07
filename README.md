@@ -125,6 +125,19 @@ Then open these in the browser:
 - `https://redteam.worklabs-acme.de` – Red Teaming module (targets, local scans, OWASP mapping)
 - `https://llm.worklabs-acme.de/v1` – internal LLM gateway for developers (module AI Code Assistant)
 
+### Login
+
+The portal and all module UIs (`demo`, `chat`, `agentic`, `code`, `employees`, `redteam`) are behind one login: nginx asks
+the portal for every request (`auth_request`) and redirects to `https://demo.worklabs-acme.de/login` without a valid
+session. The session cookie is signed, valid for `LAB_SESSION_HOURS` (default 8) and shared by all lab subdomains;
+*Sign out* in the portal or in any module ends it. After five failed attempts a source address is locked for five
+minutes.
+
+User `LAB_ADMIN_USER` (default `lab`), password `LAB_ADMIN_PASSWORD` – both set by `generate-secrets.sh`:
+`sudo grep ^LAB_ADMIN_PASSWORD= .env`. Machine interfaces keep their own protection and are not behind the login:
+`mcp.` (optional `MCP_TOKEN`), `llm.` (`LLMGW_API_KEY`), `redteam./v1/` (`REDTEAM_API_KEY`), `git.` (Gitea accounts).
+`LAB_AUTH_DISABLED=true` switches the login off – only for an isolated lab network.
+
 ## Enabling Prompt Security
 
 | Variable | Effect |
@@ -347,4 +360,4 @@ Adding a new module:
 2. ✅ Agentic AI: Natural Language to SQL, Invoice Processing Agent, enterprise tool agent
 3. ✅ AI Code Assistant: Gitea with demo repo, AI CI/CD pipeline, MCP server for VS Code
 4. ✅ Employees: ACME intranet with test cards and policy preview for the browser extension
-5. Hardening (portal authentication, image digests), demo guide
+5. Hardening: ✅ login for the portal and module UIs; open: image digests, demo guide

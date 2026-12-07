@@ -71,6 +71,11 @@ services:
       LIFECYCLE_URL: http://lab-lifecycle:8000
       LAB_DOMAIN: ${LAB_DOMAIN:-worklabs-acme.de}
       LIFECYCLE_TOKEN: ${LIFECYCLE_TOKEN:?LIFECYCLE_TOKEN must be set in .env}
+      LAB_ADMIN_USER: ${LAB_ADMIN_USER:-lab}
+      LAB_ADMIN_PASSWORD: ${LAB_ADMIN_PASSWORD:-}
+      LAB_SESSION_SECRET: ${LAB_SESSION_SECRET:-}
+      LAB_SESSION_HOURS: ${LAB_SESSION_HOURS:-8}
+      LAB_AUTH_DISABLED: ${LAB_AUTH_DISABLED:-false}
       POSTGRES_HOST: lab-postgres
       POSTGRES_DB: ${POSTGRES_DB:-ai_security_lab}
       POSTGRES_USER: ${POSTGRES_USER:-lab_user}
