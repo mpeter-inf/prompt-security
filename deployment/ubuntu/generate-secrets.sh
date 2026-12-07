@@ -16,6 +16,8 @@ set_if_empty LIFECYCLE_TOKEN "$(openssl rand -hex 32)"
 set_if_empty POSTGRES_PASSWORD "$(openssl rand -hex 24)"
 set_if_empty REDTEAM_API_KEY "$(openssl rand -hex 32)"
 set_if_empty LLMGW_API_KEY "$(openssl rand -hex 32)"
+set_if_empty LAB_ADMIN_PASSWORD "$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"
+set_if_empty LAB_SESSION_SECRET "$(openssl rand -hex 32)"
 for k in AGENTIC_OWNER_PASSWORD AGENTIC_RO_PASSWORD AGENTIC_RW_PASSWORD GITEA_ADMIN_PASSWORD GITEA_DEV_PASSWORD CICD_WEBHOOK_SECRET; do
   set_if_empty "$k" "$(openssl rand -hex 24)"
 done

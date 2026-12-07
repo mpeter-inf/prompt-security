@@ -9,6 +9,7 @@ ssl_protocols       TLSv1.2 TLSv1.3;
 ssl_prefer_server_ciphers off;
 ssl_session_cache   shared:SSL:10m;
 server_tokens off;
+limit_req_zone $binary_remote_addr zone=login:10m rate=2r/s;
 client_max_body_size 10m;
 
 # drop unknown host names
@@ -24,8 +25,21 @@ server {
     http2 on;
     server_name demo.${LAB_DOMAIN} portal.${LAB_DOMAIN};
     include /etc/nginx/snippets/security-headers.conf;
+    include /etc/nginx/conf.d/lab-auth.inc;
 
+    # login page, its assets and the session check are reachable without a session
+    location ~ ^/(login|logout|static/) {
+        limit_req zone=login burst=10 nodelay;
+        set $upstream http://lab-portal:8000;
+        proxy_pass $upstream;
+        include /etc/nginx/snippets/proxy.conf;
+    }
+    location /auth/ {
+        return 404;   # only nginx itself calls /auth/check (internal location /_lab_auth)
+    }
     location / {
+        auth_request /_lab_auth;
+        error_page 401 = @lab_login;
         set $upstream http://lab-portal:8000;
         proxy_pass $upstream;
         include /etc/nginx/snippets/proxy.conf;
@@ -47,7 +61,11 @@ server {
     location /internal/ {
         return 404;
     }
+    include /etc/nginx/conf.d/lab-auth.inc;
     location / {
+        auth_request /_lab_auth;
+        error_page 401 = @lab_login;
+        error_page 502 503 504 /module-offline.html;   # error_page in a location replaces the server-level one
         set $upstream http://demo-homegrown:8000;
         proxy_pass $upstream;
         include /etc/nginx/snippets/proxy.conf;
@@ -66,19 +84,24 @@ server {
         root /usr/share/nginx/html;
         internal;
     }
+    include /etc/nginx/conf.d/lab-auth.inc;
     location / {
+        auth_request /_lab_auth;
+        error_page 401 = @lab_login;
+        error_page 502 503 504 /module-offline.html;   # error_page in a location replaces the server-level one
         set $upstream http://demo-agentic:8000;
         proxy_pass $upstream;
         include /etc/nginx/snippets/proxy.conf;
     }
 }
 
-# Module: AI Code Assistant (UI, AI CI/CD, MCP server)
+# Module: AI Code Assistant (UI, AI CI/CD) – behind the lab login
 server {
     listen 8443 ssl;
     http2 on;
-    server_name code.${LAB_DOMAIN} mcp.${LAB_DOMAIN};
+    server_name code.${LAB_DOMAIN};
     include /etc/nginx/snippets/security-headers.conf;
+    include /etc/nginx/conf.d/lab-auth.inc;
     error_page 502 503 504 /module-offline.html;
 
     location = /module-offline.html {
@@ -86,9 +109,29 @@ server {
         internal;
     }
     location / {
+        auth_request /_lab_auth;
+        error_page 401 = @lab_login;
+        error_page 502 503 504 /module-offline.html;   # error_page in a location replaces the server-level one
         set $upstream http://demo-code:8000;
         proxy_pass $upstream;
         include /etc/nginx/snippets/proxy.conf;
+    }
+}
+
+# Module: AI Code Assistant – MCP servers for VS Code (no browser login; optional MCP_TOKEN)
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name mcp.${LAB_DOMAIN};
+    include /etc/nginx/snippets/security-headers.conf;
+
+    location /mcp {
+        set $upstream http://demo-code:8000;
+        proxy_pass $upstream;
+        include /etc/nginx/snippets/proxy.conf;
+    }
+    location / {
+        return 404;
     }
 }
 
@@ -123,7 +166,11 @@ server {
         root /usr/share/nginx/html;
         internal;
     }
+    include /etc/nginx/conf.d/lab-auth.inc;
     location / {
+        auth_request /_lab_auth;
+        error_page 401 = @lab_login;
+        error_page 502 503 504 /module-offline.html;   # error_page in a location replaces the server-level one
         set $upstream http://demo-employees:8000;
         proxy_pass $upstream;
         include /etc/nginx/snippets/proxy.conf;
@@ -152,7 +199,11 @@ server {
         proxy_pass $upstream;
         include /etc/nginx/snippets/proxy.conf;
     }
+    include /etc/nginx/conf.d/lab-auth.inc;
     location / {
+        auth_request /_lab_auth;
+        error_page 401 = @lab_login;
+        error_page 502 503 504 /module-offline.html;   # error_page in a location replaces the server-level one
         set $upstream http://demo-redteam:8000;
         proxy_pass $upstream;
         include /etc/nginx/snippets/proxy.conf;

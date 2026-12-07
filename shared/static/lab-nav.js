@@ -13,4 +13,11 @@
   a.textContent = "← Lab portal";
   a.title = "Back to the start page of the AI Security Demo Lab";
   bar.prepend(a);
+  if (portal !== "/") {   // sign out of all lab UIs (session cookie of the lab domain)
+    const out = document.createElement("a");
+    out.className = "button lab-home";
+    out.href = `${portal}logout`;
+    out.textContent = "Sign out";
+    bar.append(out);
+  }
 })();

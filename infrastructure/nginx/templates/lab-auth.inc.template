@@ -1,0 +1,15 @@
+# Login for the lab web UIs – included in every server block with a browser UI.
+# Rendered to /etc/nginx/conf.d/lab-auth.inc (not *.conf, so it is not loaded at http level).
+# nginx asks the portal (GET /auth/check) for every request; 401 → redirect to the login page of the portal.
+location = /_lab_auth {
+    internal;
+    set $auth_upstream http://lab-portal:8000/auth/check;
+    proxy_pass $auth_upstream;
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+    proxy_set_header Cookie $http_cookie;
+    proxy_set_header X-Real-IP $remote_addr;
+}
+location @lab_login {
+    return 302 https://demo.${LAB_DOMAIN}/login?next=https://$host$uri;
+}
