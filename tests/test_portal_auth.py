@@ -93,3 +93,17 @@ def test_nginx_template_protects_uis_but_not_machine_endpoints():
     for machine in ("mcp", "git", "llm"):
         assert "auth_request" not in block(machine), machine
     assert "location /v1/ {" in block("redteam").split("auth_request")[0]
+
+
+def test_nginx_waf_scope():
+    """Through the Sophos WAF only the browser UIs: machine endpoints answer 403 to requests from the WAF."""
+    conf = (ROOT / "infrastructure/nginx/templates/default.conf.template").read_text(encoding="utf-8")
+    assert "set_real_ip_from ${LAB_WAF_IP};" in conf and "real_ip_header X-Forwarded-For;" in conf
+    servers = conf.split("\nserver {")
+    def block(name):
+        return next(s for s in servers if f"server_name {name}." in s)
+    for machine in ("mcp", "git", "llm"):
+        assert "if ($via_waf)" in block(machine), machine
+    assert "if ($via_waf)" in block("redteam").split("location / {")[0]  # only the /v1/ target API
+    for ui in ("demo", "chat", "agentic", "code", "employees"):
+        assert "$via_waf" not in block(ui), ui
