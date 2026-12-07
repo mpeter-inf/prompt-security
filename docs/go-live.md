@@ -213,6 +213,24 @@ Test-NetConnection demo.worklabs-acme.de -Port 443    # TcpTestSucceeded : True
 - [ ] Tenant scans: currently option C (local scans only). Later: DMZ reverse proxy or tunnel for `/v1/`, then set
       up the targets – see [red-teaming.md](red-teaming.md).
 
+## 11 · Test clients beyond the jump host (optional)
+
+By default only the jump host reaches the VM. For a test phase further clients or networks get **HTTPS only**:
+
+```bash
+sudo JUMP_IP=10.30.50.10 CLIENT_NETS="10.30.60.0/24,10.30.70.15" ./deployment/ubuntu/configure-firewall.sh
+```
+
+- Entries: single IPs or networks up to /16, comma-separated; SSH stays limited to the jump host (and `ADMIN_NET`).
+- Clients need the DNS records of the DC and the lab root CA (per client `install-root-ca.ps1`, for many clients a GPO:
+  *Computer Configuration > Policies > Windows Settings > Security Settings > Public Key Policies > Trusted Root
+  Certification Authorities*).
+- The web UIs require the lab login. Machine endpoints use their own keys: set **`MCP_TOKEN`** before opening `mcp.`
+  to more clients (then `setup-vscode.ps1 -McpToken`), `llm.` needs `LLMGW_API_KEY` (keyless only for
+  `LLMGW_TRUSTED_CLIENTS`), `redteam./v1/` needs `REDTEAM_API_KEY`.
+- End of the test phase: run the script again without `CLIENT_NETS`.
+- Check from a test client: `Test-NetConnection demo.worklabs-acme.de -Port 443` → `True`; from any other host `False`.
+
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |

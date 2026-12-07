@@ -75,6 +75,7 @@ make several calls each.
 git clone https://github.com/mpeter-inf/prompt-security.git && cd prompt-security
 sudo ./deployment/ubuntu/install-docker.sh                 # log in again afterwards
 sudo JUMP_IP=10.30.50.10 ./deployment/ubuntu/configure-firewall.sh
+# optional test clients (HTTPS only): CLIENT_NETS="10.30.60.0/24,10.30.70.15" – see docs/go-live.md section 11
 cp .env.example .env && ./deployment/ubuntu/generate-secrets.sh
 ```
 
