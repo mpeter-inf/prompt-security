@@ -130,6 +130,11 @@ Then open these in the browser:
 Setup and tests on the Windows jump host (root CA, login, browser extension, Prompt agent, VS Code with Copilot,
 MCP servers, internal LLM gateway, troubleshooting): [docs/jump-host.md](docs/jump-host.md).
 
+### Sophos WAF
+
+Publishing only the browser UIs to test clients through the Sophos WAF (lab CA, HTTPS certificate, WAF rule,
+`LAB_WAF_IP`, firewall): [docs/sophos-waf.md](docs/sophos-waf.md).
+
 ### Login
 
 The portal and all module UIs (`demo`, `chat`, `agentic`, `code`, `employees`, `redteam`) are behind one login: nginx asks

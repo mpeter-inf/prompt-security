@@ -49,7 +49,8 @@ services:
       - "${LAB_BIND_IP:-0.0.0.0}:${LAB_HTTPS_PORT:-443}:8443"
     environment:
       LAB_DOMAIN: ${LAB_DOMAIN:-worklabs-acme.de}
-      NGINX_ENVSUBST_FILTER: LAB_DOMAIN
+      LAB_WAF_IP: ${LAB_WAF_IP:-127.0.0.1}
+      NGINX_ENVSUBST_FILTER: LAB_DOMAIN|LAB_WAF_IP
     volumes:
       - ./infrastructure/nginx/templates:/etc/nginx/templates:ro
       - ./infrastructure/nginx/snippets:/etc/nginx/snippets:ro
