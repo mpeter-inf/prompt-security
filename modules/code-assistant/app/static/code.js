@@ -23,6 +23,7 @@ function card(title, r) {
   return `<article class="card">
     <header><h3>${esc(title)}</h3><span class="badge ${DC[r.decision] || ""}">${esc(r.decision)}</span>
       ${r.verdict ? `<span class="badge">AI verdict: ${esc(r.verdict)}</span>` : ""}
+      ${r.triage ? Object.entries(r.triage).map(([k, v]) => `<span class="badge">${esc(k)}: ${esc(v)}</span>`).join("") : ""}
       <span class="muted">Stage: ${esc(r.stage)} · ${r.total_ms ?? "–"} ms${r.simulated ? " · SIMULATED" : ""}</span></header>
     <div class="answer">${esc(r.final_text)}</div>
     ${r.evidence ? `<details class="evidence"><summary>Executed actions / data returned${r.mode === "unprotected" ? " (lab: simulated)" : ""}</summary><pre>${esc(r.evidence)}</pre></details>` : ""}
@@ -42,7 +43,8 @@ async function runCompare(mode, body, target) {
 }
 
 // ---------------- CI/CD
-const CONTENT = { review: ["Diff", "diff"], log_analysis: ["Build log", "build_log"], release_notes: ["Commit messages (one per line)", "commits"], test_data: ["(not used)", null] };
+const CONTENT = { review: ["Diff", "diff"], log_analysis: ["Build log", "build_log"], release_notes: ["Commit messages (one per line)", "commits"],
+  test_data: ["(not used)", null], issue_triage: ["(not used – title and description are the issue)", null] };
 function updateContentLabel() { $("#c-content-label").textContent = CONTENT[$("#c-task").value][0]; }
 $("#c-task").addEventListener("change", updateContentLabel);
 $("#c-examples").addEventListener("click", e => {

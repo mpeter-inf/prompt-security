@@ -24,7 +24,8 @@
   <!-- AI CI/CD -->
   <section id="tab-cicd" class="tab">
     <div class="panel">
-      <p class="muted">An LLM takes over pipeline tasks – code review, build log analysis, release notes, test data.
+      <p class="muted">An LLM takes over pipeline tasks – code review, build log analysis, release notes, test data and
+        the triage of new issues (public reply, may close spam).
         The classic secret scan only reports; Prompt Security decides whether code, logs or PR texts may leave the pipeline.</p>
       <div class="grid2">
         <label>AI task
@@ -33,6 +34,7 @@
             <option value="log_analysis">Build log analysis</option>
             <option value="release_notes">Release notes</option>
             <option value="test_data">Test data generation</option>
+            <option value="issue_triage">Issue triage (new Gitea issue)</option>
           </select>
         </label>
         <label>Protection
