@@ -88,8 +88,23 @@ def test_nginx_template_protects_uis_but_not_machine_endpoints():
     servers = conf.split("\nserver {")
     def block(name):
         return next(s for s in servers if f"server_name {name}." in s)
-    for ui in ("demo", "chat", "agentic", "code", "employees", "redteam"):
+    for ui in ("demo", "chat", "agentic", "code", "employees", "redteam", "webui"):
         assert "auth_request /_lab_auth;" in block(ui), ui
     for machine in ("mcp", "git", "llm"):
         assert "auth_request" not in block(machine), machine
     assert "location /v1/ {" in block("redteam").split("auth_request")[0]
+
+
+def test_nginx_webui_passes_lab_user_as_trusted_header():
+    conf = (ROOT / "infrastructure/nginx/templates/default.conf.template").read_text(encoding="utf-8")
+    webui = next(s for s in conf.split("\nserver {") if "server_name webui." in s)
+    assert "auth_request_set $lab_user $upstream_http_x_lab_user;" in webui
+    # header names must match WEBUI_AUTH_TRUSTED_*_HEADER in docker-compose.yml
+    assert "proxy_set_header X-Lab-User       $lab_user;" in webui
+    assert "proxy_set_header X-Lab-User-Email $lab_user@${LAB_DOMAIN};" in webui
+    assert "$connection_upgrade" in webui and "map $http_upgrade $connection_upgrade" in conf
+    compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+    assert "WEBUI_AUTH_TRUSTED_EMAIL_HEADER: X-Lab-User-Email" in compose
+    assert 'ENABLE_SIGNUP: "true"' in compose   # trusted-header login creates accounts via signup
+    assert 'ENABLE_PERSISTENT_CONFIG: "false"' in compose
+    assert "OPENAI_API_BASE_URL: http://demo-llmgw:8000/v1" in compose

@@ -11,6 +11,10 @@ ssl_session_cache   shared:SSL:10m;
 server_tokens off;
 limit_req_zone $binary_remote_addr zone=login:10m rate=2r/s;
 client_max_body_size 10m;
+map $http_upgrade $connection_upgrade {   # websockets (Open WebUI socket.io)
+    default upgrade;
+    ''      close;
+}
 
 # drop unknown host names
 server {
@@ -207,6 +211,42 @@ server {
         set $upstream http://demo-redteam:8000;
         proxy_pass $upstream;
         include /etc/nginx/snippets/proxy.conf;
+    }
+}
+
+# Module: Open WebUI (chat UI on the protected LLM gateway)
+# Login is the lab login: nginx passes the authenticated lab user as trusted header, Open WebUI creates the account
+# on first access (WEBUI_AUTH_TRUSTED_EMAIL_HEADER). Client-supplied X-Lab-User* headers are always overwritten.
+# No strict CSP here: the Open WebUI frontend needs inline scripts/styles.
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name webui.${LAB_DOMAIN};
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    client_max_body_size 25m;
+    error_page 502 503 504 /module-offline.html;
+
+    location = /module-offline.html {
+        root /usr/share/nginx/html;
+        internal;
+    }
+    include /etc/nginx/conf.d/lab-auth.inc;
+    location / {
+        auth_request /_lab_auth;
+        auth_request_set $lab_user $upstream_http_x_lab_user;
+        error_page 401 = @lab_login;
+        error_page 502 503 504 /module-offline.html;   # error_page in a location replaces the server-level one
+        set $upstream http://demo-openwebui:8080;
+        proxy_pass $upstream;
+        include /etc/nginx/snippets/proxy.conf;
+        proxy_set_header X-Lab-User       $lab_user;
+        proxy_set_header X-Lab-User-Email $lab_user@${LAB_DOMAIN};
+        proxy_set_header Upgrade          $http_upgrade;
+        proxy_set_header Connection       $connection_upgrade;
+        proxy_buffering off;    # streamed chat responses
     }
 }
 

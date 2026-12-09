@@ -77,7 +77,7 @@ def main() -> int:
         for mid in list(pending):
             try:
                 r = http.get(f"{mods[mid]['api']}/health", timeout=5)
-                if r.status_code == 200 and r.json().get("status") in ("ok",):
+                if r.status_code == 200 and r.json().get("status") in ("ok", True):  # Open WebUI answers {"status": true}
                     pending.discard(mid)
             except (httpx.HTTPError, ValueError):
                 pass
@@ -159,6 +159,8 @@ def main() -> int:
             if mid in pending:
                 continue
             ids = [c["id"] for c in http.get(f"{PORTAL}/api/testcases", params={"module": mid}).json()]
+            if not ids:
+                continue  # e.g. Open WebUI: interactive module without a test catalog
             job = http.post(f"{PORTAL}/api/tests/run", json={"case_ids": ids}).json()
             started = time.time()
             while True:

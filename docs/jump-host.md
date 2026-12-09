@@ -145,6 +145,14 @@ Examples: `-McpOnly -RenameRootMcp` (all default servers), `-McpOnly -McpServers
   on the VM and several minutes per answer. Details: [dev-llm-gateway.md](dev-llm-gateway.md).
 - Check without key: `Invoke-RestMethod https://llm.worklabs-acme.de/api/tags` (allowed only from `LLMGW_TRUSTED_CLIENTS`).
 
+## 5a · Open WebUI (chat on the protected LLM gateway)
+
+1. Start the module **Open WebUI** in the portal (first start ~1–2 min).
+2. Open `https://webui.worklabs-acme.de` – no separate login, the lab login is passed through.
+3. Choose a model (e.g. `ollama-qwen`) and try the demo prompts from [open-webui.md](open-webui.md):
+   benign question → answer; prompt injection, PII or secrets → blocked/anonymized by the gateway.
+4. Check the events in the Prompt Security console (APP-ID of the gateway).
+
 ## 6 · Evidence
 
 Prompt Security console: events of the extension (EMP cards), the agent (DEV-001...006, MCP blocks), the gateway

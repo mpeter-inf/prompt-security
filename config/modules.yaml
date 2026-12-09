@@ -50,6 +50,16 @@ modules:
     api: http://demo-employees:8000
     test_cases: employees
 
+  - id: open-webui
+    name: Open WebUI (employee chat)
+    short: Open WebUI
+    summary: ChatGPT-like chat for employees with the internal models. Every message and answer runs through the internal LLM gateway with the Prompt Security guardrail; single sign-on with the lab login.
+    protection: Prompt Security guardrail in LiteLLM via the internal LLM gateway (demo-llmgw)
+    status: available
+    containers: [demo-llmgw, demo-openwebui]   # start order; demo-llmgw is shared with the AI Code Assistant
+    url: https://webui.{domain}
+    api: http://demo-openwebui:8080
+
   - id: red-teaming
     name: Red Teaming
     short: Red Teaming

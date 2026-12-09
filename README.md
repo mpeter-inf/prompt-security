@@ -10,6 +10,7 @@ uses **Ollama (CPU)** as a local LLM.
 | **Agentic AI** | ✅ available | Natural Language to SQL, Invoice Processing Agent, enterprise tool agent with approval queue – 19 test cases |
 | **AI Code Assistant** | ✅ available | Gitea repo for VS Code on the jump host, AI CI/CD pipeline (review, log analysis, release notes, test data, issue triage), five MCP servers with protected/unprotected endpoints – 31 test cases |
 | **Employees** | ✅ available | ACME intranet with synthetic documents, test cards for the browser extension on the jump host, shadow AI list – 10 cards / 9 automated policy previews |
+| **Open WebUI** | ✅ available | ChatGPT-like chat UI (Open WebUI) on the protected internal LLM gateway – login via the lab login (trusted header), see [docs/open-webui.md](docs/open-webui.md) |
 | **Red Teaming** | ✅ available | Target API for Prompt Security Red Teaming (every app with/without protection), local scans with an attack library (same categories, variations and risk score), OWASP Top 10 for LLM mapping – 6 test cases, see [docs/red-teaming.md](docs/red-teaming.md) |
 
 ## Architecture
@@ -22,7 +23,7 @@ Admin ──RDP──► PS-JUMP-01 (Windows Server)
                      │ HTTPS 443 / SSH 22 (from the jump host only)
                      ▼
 PS-APP-01 (Ubuntu 24.04, Docker)
-  frontend   lab-nginx :443 (TLS, CSR-signed) → demo. (portal), chat., agentic., code./mcp., git., employees., redteam.
+  frontend   lab-nginx :443 (TLS, CSR-signed) → demo. (portal), chat., agentic., code./mcp., git., employees., redteam., webui.
   mgmt       lab-portal ─(token)→ lab-lifecycle ─→ lab-docker-proxy ─→ docker.sock (ro)
   backend    lab-litellm (gateway) → lab-ollama   ·   lab-postgres (test history)
   modules    demo-homegrown · demo-agentic(+db) · demo-code(+git) · demo-employees · demo-redteam (on demand, start/stop via portal)
@@ -84,7 +85,7 @@ cp .env.example .env && ./deployment/ubuntu/generate-secrets.sh
 ./pki/scripts/01-init-root-ca.sh                           # root CA, key AES-256 encrypted
 ./pki/scripts/02-create-key-csr.sh demo demo.worklabs-acme.de portal.worklabs-acme.de chat.worklabs-acme.de \
     homegrown.worklabs-acme.de agentic.worklabs-acme.de code.worklabs-acme.de git.worklabs-acme.de mcp.worklabs-acme.de \
-    employees.worklabs-acme.de redteam.worklabs-acme.de llm.worklabs-acme.de --ip 10.50.50.10                   # the key stays on this host
+    employees.worklabs-acme.de redteam.worklabs-acme.de llm.worklabs-acme.de webui.worklabs-acme.de --ip 10.50.50.10                   # the key stays on this host
 ./pki/scripts/03-sign-csr.sh pki/csr/demo.csr 365          # shows SANs, enforces serverAuth
 ./pki/scripts/04-verify.sh pki/issued/demo.crt pki/private/demo.key
 sudo ./pki/scripts/05-install-ubuntu.sh demo               # → /etc/pslab/tls + system trust store
@@ -123,6 +124,7 @@ Then open these in the browser:
 - `https://mcp.worklabs-acme.de/mcp` – MCP server
 - `https://employees.worklabs-acme.de` – Employees module (ACME intranet)
 - `https://redteam.worklabs-acme.de` – Red Teaming module (targets, local scans, OWASP mapping)
+- `https://webui.worklabs-acme.de` – Open WebUI (chat on the protected LLM gateway)
 - `https://llm.worklabs-acme.de/v1` – internal LLM gateway for developers (module AI Code Assistant)
 
 ### Jump host

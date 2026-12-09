@@ -34,6 +34,22 @@ def load_whitelist() -> dict[str, list[str]]:
     }
 
 
+def shared_with(wl: dict[str, list[str]], module_id: str, name: str) -> list[str]:
+    """Other modules that also list this container (e.g. demo-llmgw: AI Code Assistant and Open WebUI)."""
+    return [mid for mid, names in wl.items() if mid != module_id and name in names]
+
+
+async def keep_shared(http: httpx.AsyncClient, wl: dict[str, list[str]], module_id: str) -> set[str]:
+    """Shared containers that must keep running because another module using them is running."""
+    keep = set()
+    for name in wl[module_id]:
+        for other in shared_with(wl, module_id, name):
+            own = [n for n in wl[other] if not shared_with(wl, other, n)]
+            if own and "running" in (await container_state(http, own)).values():
+                keep.add(name)
+    return keep
+
+
 def auth(x_lifecycle_token: str = Header(default="")):
     if not TOKEN or not hmac.compare_digest(x_lifecycle_token, TOKEN):
         raise HTTPException(401, "invalid token")
@@ -68,13 +84,14 @@ async def modules():
             except httpx.HTTPError as exc:
                 out[mid] = {"state": "unknown", "error": type(exc).__name__, "containers": {}}
                 continue
+            own = [n for n in names if not shared_with(wl, mid, n)] or names
             values = set(states.values())
             if values == {"running"}:
                 state = "running"
             elif "not-created" in values:
                 state = "not-created"
-            elif "running" in values:
-                state = "partial"
+            elif any(states[n] == "running" for n in own):
+                state = "partial"   # a running shared container (e.g. demo-llmgw) alone does not count
             else:
                 state = "stopped"
             out[mid] = {"state": state, "containers": states}
@@ -90,7 +107,11 @@ async def control(module_id: str, action: str):
         raise HTTPException(404, "module not available")
     results = {}
     async with httpx.AsyncClient(timeout=60) as http:
+        keep = await keep_shared(http, wl, module_id) if action == "stop" else set()
         for name in wl[module_id]:
+            if name in keep:
+                results[name] = "kept (used by another running module)"
+                continue
             params = {"t": "10"} if action != "start" else None
             r = await http.post(f"{DOCKER_API}/containers/{name}/{action}", params=params)
             # 204 = ok, 304 = already in target state, 404 = container not created

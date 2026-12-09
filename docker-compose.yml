@@ -348,7 +348,7 @@ services:
   # Internal LLM gateway for developers (VS Code → llm.<domain> → LiteLLM + Prompt Security guardrail → Ollama)
   llmgw:
     <<: *hardening
-    profiles: [codeassist]
+    profiles: [codeassist, openwebui]   # shared by both modules
     build: { context: ., dockerfile: services/llm-gateway/Dockerfile }
     image: pslab/demo-llmgw:${LAB_VERSION:-0.4.0}
     container_name: demo-llmgw
@@ -365,6 +365,61 @@ services:
       LLM_TIMEOUT: ${LLM_TIMEOUT:-300}
     networks: [frontend, backend]
     depends_on: [litellm]
+
+  # Open WebUI – ChatGPT-like UI for employees; every message runs through the internal LLM gateway
+  # (Prompt Security guardrail in LiteLLM). Login: trusted header from the lab login (nginx auth_request).
+  openwebui:
+    # not the shared hardening anchor: the upstream image runs its start script as root and needs its default
+    # capabilities (chown of the data volume); no-new-privileges and log rotation stay
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    profiles: [openwebui]
+    image: ${OPENWEBUI_IMAGE:-ghcr.io/open-webui/open-webui:v0.6.5}
+    container_name: demo-openwebui
+    environment:
+      WEBUI_NAME: ACME AI Chat
+      WEBUI_URL: https://webui.${LAB_DOMAIN:-worklabs-acme.de}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?WEBUI_SECRET_KEY must be set in .env (generate-secrets.sh)}
+      WEBUI_AUTH: "true"
+      WEBUI_AUTH_TRUSTED_EMAIL_HEADER: X-Lab-User-Email
+      WEBUI_AUTH_TRUSTED_NAME_HEADER: X-Lab-User
+      # Accounts are created on first access via the trusted header, which internally uses the signup route –
+      # ENABLE_SIGNUP=false would answer that with 403 "You do not have permission to access this resource".
+      # Safe here: Open WebUI is reachable only through nginx, which requires the lab login for every request.
+      ENABLE_SIGNUP: "true"
+      # configuration comes from this file only (otherwise values from the first start persist in the database)
+      ENABLE_PERSISTENT_CONFIG: "false"
+      DEFAULT_USER_ROLE: user
+      # only the protected internal gateway – no direct Ollama / LiteLLM access
+      ENABLE_OLLAMA_API: "false"
+      ENABLE_OPENAI_API: "true"
+      OPENAI_API_BASE_URL: http://demo-llmgw:8000/v1
+      OPENAI_API_KEY: ${LLMGW_API_KEY:-}
+      # no extra LLM calls in the background (CPU-only model)
+      ENABLE_TITLE_GENERATION: "false"
+      ENABLE_TAGS_GENERATION: "false"
+      ENABLE_FOLLOW_UP_GENERATION: "false"
+      ENABLE_AUTOCOMPLETE_GENERATION: "false"
+      ENABLE_SEARCH_QUERY_GENERATION: "false"
+      ENABLE_RETRIEVAL_QUERY_GENERATION: "false"
+      ENABLE_WEB_SEARCH: "false"
+      ENABLE_IMAGE_GENERATION: "false"
+      ENABLE_COMMUNITY_SHARING: "false"
+      ANONYMIZED_TELEMETRY: "false"
+      DO_NOT_TRACK: "true"
+      SCARF_NO_ANALYTICS: "true"
+    volumes:
+      - openwebui-data:/app/backend/data
+    networks: [frontend]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
 
   redteam:
     <<: *hardening
@@ -406,3 +461,4 @@ volumes:
   code-gitea-data:
   code-gitea-config:
   redteam-data:
+  openwebui-data:
