@@ -108,3 +108,18 @@ def test_nginx_webui_passes_lab_user_as_trusted_header():
     assert 'ENABLE_SIGNUP: "true"' in compose   # trusted-header login creates accounts via signup
     assert 'ENABLE_PERSISTENT_CONFIG: "false"' in compose
     assert "OPENAI_API_BASE_URL: http://demo-llmgw:8000/v1" in compose
+
+
+def test_openwebui_mcp_tool_servers():
+    import json
+    import yaml
+    env = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))["services"]["openwebui"]["environment"]
+    conns = json.loads(env["TOOL_SERVER_CONNECTIONS"].replace("${MCP_TOKEN:-}", ""))
+    assert len(conns) == 10 and all(c["type"] == "mcp" and c["config"]["enable"] for c in conns)
+    for c in conns:
+        unprotected = c["url"].endswith("/unprotected")
+        assert c["url"].startswith("http://demo-code:8000/mcp")
+        # protected servers for every lab user, unprotected counterparts admin-only (empty grants)
+        assert (c["config"]["access_grants"] == []) is unprotected
+        assert c["headers"] == {"X-Lab-Client": "open-webui"}
+    assert len({c["info"]["id"] for c in conns}) == 10

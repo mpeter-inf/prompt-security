@@ -209,8 +209,10 @@ async def _mcp(request: Request, protected: bool, server: str = "acme-dev-tools"
         return JSONResponse(mcp_server._err(None, -32700, "Parse error"), status_code=400)
     messages = payload if isinstance(payload, list) else [payload]
     responses, session = [], None
+    # MCP host label for traces/evidence (Open WebUI sends X-Lab-Client: open-webui)
+    client = "open-webui" if request.headers.get("X-Lab-Client") == "open-webui" else "vs-copilot"
     for m in messages:
-        resp, sid = await mcp_server.handle_message(m, protected, server)
+        resp, sid = await mcp_server.handle_message(m, protected, server, client)
         session = session or sid
         if resp is not None:
             responses.append(resp)
