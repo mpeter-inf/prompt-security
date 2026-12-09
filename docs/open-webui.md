@@ -14,7 +14,10 @@ browser → lab-nginx (webui.<domain>, lab login) → demo-openwebui → demo-ll
 - The authenticated lab user is passed to Open WebUI as trusted headers `X-Lab-User` / `X-Lab-User-Email`
   (`<user>@<LAB_DOMAIN>`). nginx always overwrites these headers, clients cannot inject them.
 - Open WebUI creates the account on first access. The **first** account becomes Open WebUI admin
-  (lab admin user). Self sign-up is disabled.
+  (lab admin user). Its own login form is disabled; `ENABLE_SIGNUP` must stay `true`, because the
+  trusted-header login creates accounts through the signup route (otherwise: 403 "You do not have permission
+  to access this resource"). Only lab-authenticated requests reach Open WebUI.
+- `ENABLE_PERSISTENT_CONFIG=false`: settings always come from `docker-compose.yml`, not from the database.
 - Do not publish `demo-openwebui:8080` directly: without nginx the trusted header is not protected.
 
 ## Configuration

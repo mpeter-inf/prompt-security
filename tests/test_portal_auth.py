@@ -105,5 +105,6 @@ def test_nginx_webui_passes_lab_user_as_trusted_header():
     assert "$connection_upgrade" in webui and "map $http_upgrade $connection_upgrade" in conf
     compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     assert "WEBUI_AUTH_TRUSTED_EMAIL_HEADER: X-Lab-User-Email" in compose
-    assert 'ENABLE_SIGNUP: "false"' in compose
+    assert 'ENABLE_SIGNUP: "true"' in compose   # trusted-header login creates accounts via signup
+    assert 'ENABLE_PERSISTENT_CONFIG: "false"' in compose
     assert "OPENAI_API_BASE_URL: http://demo-llmgw:8000/v1" in compose

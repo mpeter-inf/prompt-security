@@ -386,7 +386,13 @@ services:
       WEBUI_AUTH: "true"
       WEBUI_AUTH_TRUSTED_EMAIL_HEADER: X-Lab-User-Email
       WEBUI_AUTH_TRUSTED_NAME_HEADER: X-Lab-User
-      ENABLE_SIGNUP: "false"
+      # Accounts are created on first access via the trusted header, which internally uses the signup route –
+      # ENABLE_SIGNUP=false would answer that with 403 "You do not have permission to access this resource".
+      # Safe here: Open WebUI is reachable only through nginx, which requires the lab login for every request.
+      ENABLE_SIGNUP: "true"
+      ENABLE_LOGIN_FORM: "false"
+      # configuration comes from this file only (otherwise values from the first start persist in the database)
+      ENABLE_PERSISTENT_CONFIG: "false"
       DEFAULT_USER_ROLE: user
       # only the protected internal gateway – no direct Ollama / LiteLLM access
       ENABLE_OLLAMA_API: "false"
