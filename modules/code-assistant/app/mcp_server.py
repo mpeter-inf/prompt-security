@@ -164,14 +164,15 @@ def _err(id_, code, message):
     return {"jsonrpc": "2.0", "id": id_, "error": {"code": code, "message": message}}
 
 
-async def handle_message(msg: dict, protected: bool, server: str = DEFAULT_SERVER) -> tuple[dict | None, str | None]:
+async def handle_message(msg: dict, protected: bool, server: str = DEFAULT_SERVER,
+                         client: str = "vs-copilot") -> tuple[dict | None, str | None]:
     """Returns (response or None for notifications, new session id for initialize)."""
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or "method" not in msg:
         return _err(msg.get("id") if isinstance(msg, dict) else None, -32600, "Invalid Request"), None
     method, id_, params = msg["method"], msg.get("id"), msg.get("params") or {}
     if id_ is None:  # notification (e.g. notifications/initialized)
         return None, None
-    trace = Trace("mcp", "protected" if protected else "unprotected", "vs-copilot")
+    trace = Trace("mcp", "protected" if protected else "unprotected", client)
     if method == "initialize":
         requested = params.get("protocolVersion")
         version = requested if requested in SUPPORTED_VERSIONS else SUPPORTED_VERSIONS[0]

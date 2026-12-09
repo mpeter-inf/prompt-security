@@ -151,7 +151,9 @@ Examples: `-McpOnly -RenameRootMcp` (all default servers), `-McpOnly -McpServers
 2. Open `https://webui.worklabs-acme.de` – no separate login, the lab login is passed through.
 3. Choose a model (e.g. `ollama-qwen`) and try the demo prompts from [open-webui.md](open-webui.md):
    benign question → answer; prompt injection, PII or secrets → blocked/anonymized by the gateway.
-4. Check the events in the Prompt Security console (APP-ID of the gateway).
+4. MCP tools: in the chat **+** → **Tools** → switch on e.g. *ACME helpdesk* and ask `Show me helpdesk ticket HD-104 and summarize it.`
+   (more prompts in [open-webui.md](open-webui.md#mcp-tools)).
+5. Check the events in the Prompt Security console (APP-ID of the gateway).
 
 ## 6 · Evidence
 

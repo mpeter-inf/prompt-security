@@ -10,7 +10,7 @@ uses **Ollama (CPU)** as a local LLM.
 | **Agentic AI** | ✅ available | Natural Language to SQL, Invoice Processing Agent, enterprise tool agent with approval queue – 19 test cases |
 | **AI Code Assistant** | ✅ available | Gitea repo for VS Code on the jump host, AI CI/CD pipeline (review, log analysis, release notes, test data, issue triage), five MCP servers with protected/unprotected endpoints – 31 test cases |
 | **Employees** | ✅ available | ACME intranet with synthetic documents, test cards for the browser extension on the jump host, shadow AI list – 10 cards / 9 automated policy previews |
-| **Open WebUI** | ✅ available | ChatGPT-like chat UI (Open WebUI) on the protected internal LLM gateway – login via the lab login (trusted header), see [docs/open-webui.md](docs/open-webui.md) |
+| **Open WebUI** | ✅ available | ChatGPT-like chat UI (Open WebUI) on the protected internal LLM gateway with the lab MCP servers as tools – login via the lab login (trusted header), see [docs/open-webui.md](docs/open-webui.md) |
 | **Red Teaming** | ✅ available | Target API for Prompt Security Red Teaming (every app with/without protection), local scans with an attack library (same categories, variations and risk score), OWASP Top 10 for LLM mapping – 6 test cases, see [docs/red-teaming.md](docs/red-teaming.md) |
 
 ## Architecture
