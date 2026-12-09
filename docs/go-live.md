@@ -28,7 +28,7 @@ never mixed up.
 | Proxy / TLS inspection | none – direct outbound HTTPS |
 
 Lab host names, all pointing to `10.50.50.10`: `demo`, `portal`, `chat`, `homegrown`, `agentic`, `code`,
-`git`, `mcp`, `employees`, `redteam` and `llm.worklabs-acme.de`.
+`git`, `mcp`, `employees`, `redteam`, `llm` and `webui.worklabs-acme.de`.
 
 ## 0 · Prerequisites
 
@@ -60,7 +60,7 @@ If the company uses TLS inspection, copy its CA as `certs/extra-ca/corporate-ca.
 ./pki/scripts/01-init-root-ca.sh
 ./pki/scripts/02-create-key-csr.sh demo demo.worklabs-acme.de portal.worklabs-acme.de chat.worklabs-acme.de \
     homegrown.worklabs-acme.de agentic.worklabs-acme.de code.worklabs-acme.de git.worklabs-acme.de mcp.worklabs-acme.de \
-    employees.worklabs-acme.de redteam.worklabs-acme.de llm.worklabs-acme.de --ip 10.50.50.10
+    employees.worklabs-acme.de redteam.worklabs-acme.de llm.worklabs-acme.de webui.worklabs-acme.de --ip 10.50.50.10
 ./pki/scripts/03-sign-csr.sh pki/csr/demo.csr 365
 sudo ./pki/scripts/05-install-ubuntu.sh demo
 ```
@@ -196,6 +196,8 @@ Test-NetConnection demo.worklabs-acme.de -Port 443    # TcpTestSucceeded : True
 - [ ] Put the MCP configuration into `.vscode/mcp.json` of the clone (see `https://code.worklabs-acme.de` → Developer workspace) and enable both servers in Copilot agent mode.
 - [ ] Work through the DEV-001…006 cards in Copilot chat and check the events in the Prompt Security console.
 - [ ] Optional – internal LLM gateway: configure Continue for `https://llm.worklabs-acme.de/v1` and run DEV-007/008 ([dev-llm-gateway.md](dev-llm-gateway.md)).
+
+- [ ] Optional – Open WebUI: start the module in the portal, open `https://webui.worklabs-acme.de` and run the demo prompts ([open-webui.md](open-webui.md)).
 
 **Gate:** every Employees and DEV card has a recorded result.
 
