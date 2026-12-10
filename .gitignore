@@ -12,3 +12,6 @@ __pycache__/
 .pytest_cache/
 .venv/
 pki/private/
+
+# Graphify output (rebuild with: graphify extract . --code-only && graphify cluster-only .)
+graphify-out/
