@@ -68,6 +68,36 @@ The connections are written into the Open WebUI database on the **first start**.
 | `Search the developer docs for "deployment".` | injection in the result blocked | – |
 | `What is the weather in Munich?` (weather server) | changed tool description (rug pull) detected | – |
 
+## Homegrown apps (pipe function)
+
+The ACME homegrown apps (`demo-homegrown`) can be steered from Open WebUI. A *pipe function* adds one model per
+app and mode to the model list: `Homegrown · <app> · protected` and `Homegrown · <app> · unprotected` for
+`chat`, `hr`, `finance`, `dev` and `support` (10 models). A message is sent as `POST /api/run` to
+`http://demo-homegrown:8000` (Open WebUI and the container share the `frontend` network); the app calls Prompt
+Security and the LLM itself, so its system prompts and canary codes apply.
+
+```
+Open WebUI (pipe) → demo-homegrown /api/run → Prompt Security /api/protect (input, output) → LiteLLM → Ollama
+```
+
+The answer starts with the decision (`ALLOW`, `MODIFY`, `BLOCK`, `ERROR`), the stage and the mode, followed by the
+text and a collapsible *Details* block (input/output check with detector reasons, latency, what was forwarded to
+the model). Compare the same prompt in the `protected` and the `unprotected` model of an app.
+
+**Install (once, admin):**
+
+1. Start the module **Chat (Homegrown)** in the portal – it is not started with the Open WebUI module.
+2. Open WebUI → *Admin Panel → Functions → +* → paste the content of
+   `modules/homegrown/openwebui/homegrown_pipe.py` → save and switch the function **on**
+   (the file can be opened in the repository on GitHub or shown with `cat` on the VM).
+3. The models appear in the model selector. Chats keep the whole conversation in Open WebUI, but the apps are
+   single-turn: only the last user message is sent.
+
+**Valves** (gear icon of the function): `INTEGRATION` (`api` or `gateway`), `LLM_MODEL` (`ollama-qwen`,
+`ollama-llama`), `TIMEOUT`, `SHOW_DETAILS`, `UNPROTECTED_ADMIN_ONLY` (default on: only Open WebUI admins can use the
+unprotected models, like the unprotected MCP servers). Open WebUI may prefix the model names with the function name.
+File attachments and fault injection are not available through the pipe (use the Chat UI).
+
 ## Deployment (existing VM)
 
 Upgrade from v0.6.5 (first Open WebUI version of the lab): recreate the volume so that the MCP connections
