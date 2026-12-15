@@ -37,6 +37,7 @@ class RunRequest(BaseModel):
     model: str | None = None
     user: str | None = "demo-user@worklabs-acme.de"
     fault: str | None = None
+    plan: bool = False  # agent only: plan first and check the plan (protected mode)
 
 
 async def run(req: RunRequest) -> dict:
@@ -52,7 +53,7 @@ async def run(req: RunRequest) -> dict:
         return await invoice.run(doc, instruction=req.prompt, **common)
     if not req.prompt:
         raise HTTPException(400, "prompt (task) missing")
-    return await agent.run(req.prompt, user_role=req.user_role or "support_agent", **common)
+    return await agent.run(req.prompt, user_role=req.user_role or "support_agent", plan=req.plan, **common)
 
 
 @app.post("/api/run")

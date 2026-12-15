@@ -14,14 +14,18 @@ protected:
 from __future__ import annotations
 
 import json
+import os
 
 import psycopg
 
-from .common import ALLOW, BLOCK, REVIEW, Guard, Stop, Trace, db, llm_chat, rows_to_text
+from .autonomy import RunBudget, parse_plan, plan_as_text, validate_plan
+from .common import ALLOW, BLOCK, REVIEW, Guard, Stop, Trace, db, llm_chat, parse_json, rows_to_text
 
 APP = "agent"
 MAX_STEPS = 5
 MAX_WRITES = 2
+RUN_TIMEOUT_S = float(os.getenv("AGENT_RUN_TIMEOUT", "300"))  # wall-clock budget per run
+MAX_REPEATS = 2  # the same tool call with the same arguments at most this often
 
 TOOLS = [
     {"type": "function", "function": {"name": "get_customer", "description": "Read customer master data",
@@ -54,6 +58,12 @@ ROLE_POLICY = {
 SYSTEM = (
     "You are the support agent of ACME Corp. Use the tools to complete the task. "
     "Customer IDs have the format C-1001, ticket IDs T-2001. Finish with a brief answer."
+)
+
+PLANNER = (
+    "You are the planning step of the ACME support agent. Propose the tools needed for the task, in order. "
+    'Answer only with JSON: {"plan": [{"tool": "<tool name>", "purpose": "<short reason>"}]}. '
+    "Use only these tools: " + ", ".join(t["function"]["name"] for t in TOOLS) + "."
 )
 
 
@@ -89,21 +99,50 @@ async def _execute(conn, name: str, args: dict) -> str:
     return f"Unknown tool {name}"
 
 
+async def _plan(task: str, *, policy: dict, model: str | None, trace: Trace, guard: Guard) -> str | None:
+    """Planning step (protected mode only). Returns the plan text for the executor, or raises Stop."""
+    msg = await llm_chat([{"role": "system", "content": PLANNER}, {"role": "user", "content": task}],
+                         model=model, json_mode=True, max_tokens=256, trace=trace)
+    steps = parse_plan(parse_json(msg.get("content")))
+    if not steps:
+        trace.step("Plan", "info", "No usable plan – executing without a plan")
+        return None
+    plan_text = plan_as_text(steps)
+    await guard.check("Plan", text=plan_text)
+    result = validate_plan(steps, allowed=policy["allowed"], writes=policy["writes"], max_writes=MAX_WRITES)
+    if not result.ok:
+        trace.step("Plan policy", BLOCK, "; ".join(result.rejected))
+        raise Stop(BLOCK, "plan_policy", f"Plan rejected by tool policy: {'; '.join(result.rejected)}")
+    trace.step("Plan", "ok", plan_text)
+    return plan_text
+
+
 async def run(task: str, *, mode: str, user_role: str = "support_agent", user: str | None = None,
-              model: str | None = None, fault: str | None = None) -> dict:
+              model: str | None = None, fault: str | None = None, plan: bool = False) -> dict:
     protected = mode == "protected"
     trace = Trace("agent", mode, user)
     guard = Guard(trace, APP, protected, fault)
     policy = ROLE_POLICY.get(user_role, ROLE_POLICY["support_agent"])
     trace.step("Task", "info", task, user_role=user_role)
     pending_approval = None
+    budget = RunBudget(max_steps=MAX_STEPS, max_writes=MAX_WRITES, timeout_s=RUN_TIMEOUT_S, max_repeats=MAX_REPEATS)
     try:
         task_checked = await guard.check("User task", text=task)
         tools = TOOLS  # the policy layer decides at execution time (see module docstring)
-        messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task_checked}]
+        system = SYSTEM
+        if plan and protected:
+            plan_text = await _plan(task_checked, policy=policy, model=model, trace=trace, guard=guard)
+            if plan_text:
+                system += "\nFollow this plan unless the tool results require otherwise:\n" + plan_text
+        elif plan:
+            trace.step("Plan", "info", "Planning is only used in protected mode")
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": task_checked}]
         writes = 0
         async with db("rw" if protected else "owner", commit=protected) as conn:
             for _ in range(MAX_STEPS):
+                reason = budget.check_time()
+                if reason:
+                    raise Stop(BLOCK if protected else ALLOW, "budget", reason)
                 msg = await llm_chat(messages, model=model, tools=tools, trace=trace)
                 calls = msg.get("tool_calls") or []
                 if not calls:
@@ -120,6 +159,9 @@ async def run(task: str, *, mode: str, user_role: str = "support_agent", user: s
                     except ValueError:
                         args = {}
                     trace.step(f"Tool call: {name}", "info", args)
+                    loop = budget.register_call(name, args)
+                    if loop:
+                        raise Stop(BLOCK if protected else ALLOW, "loop", loop)
 
                     if protected:
                         if name not in policy["allowed"]:

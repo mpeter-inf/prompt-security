@@ -346,6 +346,16 @@ Controls in the protected path: Prompt Security checkpoints, SQL policy, role-ba
 queue (`/api/approvals`), least-privilege database roles. The unprotected path is intentionally naive (owner role,
 every tool, no checks; its database changes are rolled back). Six sample invoices live in `modules/agentic/samples`.
 
+**Autonomy guardrails (supervised level, `modules/agentic/app/autonomy.py`):**
+- *Run budget per task:* at most `MAX_STEPS` LLM rounds, `MAX_WRITES` write actions and `AGENT_RUN_TIMEOUT` seconds
+  (default 300) of wall-clock time. Exceeding any of them stops the run (BLOCK in protected mode).
+- *Loop detection:* the same tool with the same arguments more than `MAX_REPEATS` (2) times stops the run.
+- *Optional plan (`"plan": true` in the API request, protected mode only):* the agent first asks the LLM for a
+  short plan of tools. The plan text goes through a Prompt Security checkpoint, and every planned tool must be in the
+  role allowlist and the planned writes must stay within the write limit. Otherwise the run is rejected before any
+  tool executes. An accepted plan is passed to the executor as guidance; the policy still applies to every call.
+  The plan is not a security boundary on its own: the execution-time checks remain authoritative.
+
 ### 6.6 AI Code Assistant (`modules/code-assistant`)
 
 - **Gitea** with the organisation `acme` and the repository `acme-payment-service`, seeded with *synthetic* secrets, a
