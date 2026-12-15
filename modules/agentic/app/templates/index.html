@@ -33,6 +33,9 @@
         </select>
       </label>
       <label id="role-wrap">User role <select id="role"></select></label>
+      <label id="plan-wrap" hidden title="Protected mode only: the agent proposes a plan first; the plan is checked against the tool policy before any tool runs.">
+        <input type="checkbox" id="plan"> Plan first, check plan (protected)
+      </label>
       <label>Model <select id="model"><option>{{ default_model }}</option></select></label>
     </div>
     <div id="examples" class="examples"></div>

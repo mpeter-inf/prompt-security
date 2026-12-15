@@ -7,7 +7,7 @@ uses **Ollama (CPU)** as a local LLM.
 | Module | Status | What it shows |
 |---|---|---|
 | **Homegrown AI Apps & Multi-Provider Gateway** | ✅ available | Chat app with business apps (HR, finance, dev), file upload, LiteLLM gateway, API and gateway integration – 18 test cases |
-| **Agentic AI** | ✅ available | Natural Language to SQL, Invoice Processing Agent, enterprise tool agent with approval queue – 19 test cases |
+| **Agentic AI** | ✅ available | Natural Language to SQL, Invoice Processing Agent, enterprise tool agent with approval queue, run budget and optional checked plan – 22 test cases |
 | **AI Code Assistant** | ✅ available | Gitea repo for VS Code on the jump host, AI CI/CD pipeline (review, log analysis, release notes, test data, issue triage), five MCP servers with protected/unprotected endpoints – 31 test cases |
 | **Employees** | ✅ available | ACME intranet with synthetic documents, test cards for the browser extension on the jump host, shadow AI list – 10 cards / 9 automated policy previews |
 | **Open WebUI** | ✅ available | ChatGPT-like chat UI (Open WebUI) on the protected internal LLM gateway with the lab MCP servers as tools – login via the lab login (trusted header), see [docs/open-webui.md](docs/open-webui.md) |

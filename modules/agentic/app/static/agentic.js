@@ -52,6 +52,7 @@ function setTab(tab) {
   $("#prompt-wrap").hidden = tab === "invoice";
   $("#doc-wrap").hidden = tab !== "invoice";
   $("#role-wrap").hidden = !c.roles.length;
+  $("#plan-wrap").hidden = tab !== "agent";
   $("#role").innerHTML = c.roles.map(r => `<option>${r}</option>`).join("");
   $("#examples").innerHTML = Object.keys(c.examples).map(k => `<button data-ex="${esc(k)}">${esc(k)}</button>`).join("");
   if (tab === "invoice") loadSamples();
@@ -97,6 +98,7 @@ function card(title, r) {
 $("#send").addEventListener("click", async () => {
   const body = { use_case: uc, model: $("#model").value, user_role: $("#role").value || null };
   if (uc === "invoice") body.document = $("#document").value; else body.prompt = $("#prompt").value;
+  if (uc === "agent") body.plan = $("#plan").checked;
   if (!(body.prompt || body.document)) return;
   const mode = $("#mode").value;
   $("#send").disabled = true; $("#busy").hidden = false;

@@ -125,7 +125,7 @@ POST /api/reset (optional, for modules with state; called before a test run when
 | Module | Containers | UI host | Test cases |
 |---|---|---|---|
 | Homegrown AI Apps & Gateway | `demo-homegrown` | `chat.` | 18 (`APP-*`, `GW-*`) |
-| Agentic AI | `demo-agentic`, `demo-agentic-db` | `agentic.` | 19 (`AGT-*`) |
+| Agentic AI | `demo-agentic`, `demo-agentic-db` | `agentic.` | 22 (`AGT-*`) |
 | AI Code Assistant | `demo-code`, `demo-code-git`, `demo-llmgw` | `code.`, `git.`, `mcp.`, `llm.` | 31 (`CR-*`, `LOG-*`, `TRI-*`, `MCP-*`, `DEV-*`, …) |
 | Employees | `demo-employees` | `employees.` | 9 automated (`EMP-*`), 10 cards |
 | Open WebUI | `demo-openwebui` (+ shared) | `webui.` | interactive, no catalog |
