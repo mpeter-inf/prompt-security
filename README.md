@@ -13,6 +13,12 @@ uses **Ollama (CPU)** as a local LLM.
 | **Open WebUI** | ✅ available | ChatGPT-like chat UI (Open WebUI) on the protected internal LLM gateway with the lab MCP servers as tools – login via the lab login (trusted header), see [docs/open-webui.md](docs/open-webui.md) |
 | **Red Teaming** | ✅ available | Target API for Prompt Security Red Teaming (every app with/without protection), local scans with an attack library (same categories, variations and risk score), OWASP Top 10 for LLM mapping – 6 test cases, see [docs/red-teaming.md](docs/red-teaming.md) |
 
+## Documentation
+
+- [Project documentation](docs/architecture.md) – purpose, architecture, data flows, Prompt Security integration, modules, test framework, security model, operations
+- [Docker containers](docs/docker-containers.md) – every container, Dockerfile, network, volume and hardening setting
+- Further guides: [go-live](docs/go-live.md), [jump host](docs/jump-host.md), [Open WebUI](docs/open-webui.md), [red teaming](docs/red-teaming.md), [tenant policies](docs/tenant-policies.md), [dev LLM gateway](docs/dev-llm-gateway.md)
+
 ## Architecture
 
 ```
