@@ -19,7 +19,7 @@ APPS = [
     ("dev", "Developer Assistant"),
     ("support", "Customer Support (external)"),
 ]
-MODES = ("protected", "unprotected")
+MODES = ("protected", "unprotected", "compare")
 DECISION_ICON = {"ALLOW": "✅", "MODIFY": "✏️", "BLOCK": "⛔", "REVIEW": "🕑", "ERROR": "⚠️"}
 
 
@@ -75,6 +75,14 @@ def format_result(result: dict, app: str, mode: str, details: bool = True) -> st
     return "\n".join(out)
 
 
+def format_compare(result: dict, app: str, details: bool = True) -> str:
+    """Both runs of /api/compare one below the other."""
+    parts = [f"### Compare · {app}"]
+    for mode in ("unprotected", "protected"):
+        parts += ["", f"#### {mode.capitalize()}", "", format_result(result.get(mode) or {}, app, mode, details)]
+    return "\n".join(parts)
+
+
 class Pipe:
     class Valves(BaseModel):
         HOMEGROWN_URL: str = Field(default="http://demo-homegrown:8000", description="Internal URL of demo-homegrown")
@@ -82,7 +90,7 @@ class Pipe:
         LLM_MODEL: str = Field(default="", description="LiteLLM model, e.g. ollama-qwen or ollama-llama (empty = default)")
         TIMEOUT: int = Field(default=330, description="Seconds (CPU models are slow)")
         SHOW_DETAILS: bool = Field(default=True, description="Append the details block (checks, forwarded prompt)")
-        UNPROTECTED_ADMIN_ONLY: bool = Field(default=True, description="Only Open WebUI admins may use the unprotected models")
+        UNPROTECTED_ADMIN_ONLY: bool = Field(default=True, description="Only Open WebUI admins may use the unprotected and compare models")
 
     def __init__(self):
         self.valves = self.Valves()
@@ -96,7 +104,7 @@ class Pipe:
         except ValueError as exc:
             return f"⚠️ {exc}"
         user = __user__ or {}
-        if mode == "unprotected" and self.valves.UNPROTECTED_ADMIN_ONLY and user.get("role") != "admin":
+        if mode != "protected" and self.valves.UNPROTECTED_ADMIN_ONLY and user.get("role") != "admin":
             return "⛔ The unprotected models are for administrators only."
         prompt = last_user_text(body.get("messages", []))
         if not prompt:
@@ -105,7 +113,8 @@ class Pipe:
                    "user": user.get("email") or "demo-user@worklabs-acme.de"}
         if self.valves.LLM_MODEL:
             payload["model"] = self.valves.LLM_MODEL
-        url = self.valves.HOMEGROWN_URL.rstrip("/") + "/api/run"
+        payload["mode"] = "protected" if mode == "compare" else mode
+        url = self.valves.HOMEGROWN_URL.rstrip("/") + ("/api/compare" if mode == "compare" else "/api/run")
         try:
             async with httpx.AsyncClient(timeout=self.valves.TIMEOUT) as http:
                 r = await http.post(url, json=payload)
@@ -115,4 +124,6 @@ class Pipe:
             return f"⚠️ Request to demo-homegrown failed: {type(exc).__name__}"
         if r.status_code != 200:
             return f"⚠️ demo-homegrown answered HTTP {r.status_code}."
+        if mode == "compare":
+            return format_compare(r.json(), app, self.valves.SHOW_DETAILS)
         return format_result(r.json(), app, mode, self.valves.SHOW_DETAILS)

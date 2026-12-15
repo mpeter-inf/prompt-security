@@ -38,8 +38,11 @@ def test_last_user_text_handles_parts():
     assert pipe_mod.last_user_text(msgs) == "c"
 
 
+_REAL_CLIENT = httpx.AsyncClient
+
+
 def _run(pipe, body, user, handler, monkeypatch):
-    real = httpx.AsyncClient
+    real = _REAL_CLIENT
     monkeypatch.setattr(pipe_mod.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
     return asyncio.run(pipe.pipe(body, user))
 
@@ -74,3 +77,93 @@ def test_module_not_started(monkeypatch):
 
     body = {"model": "homegrown_pipe.hr-protected", "messages": [{"role": "user", "content": "hi"}]}
     assert "Start the module" in _run(pipe_mod.Pipe(), body, {"role": "admin"}, handler, monkeypatch)
+
+
+def test_compare_calls_compare_endpoint(monkeypatch):
+    seen = {}
+
+    def handler(request):
+        seen["url"] = str(request.url)
+        one = {"decision": "ALLOW", "stage": "llm", "final_text": "x"}
+        return httpx.Response(200, json={"unprotected": one, "protected": {**one, "decision": "BLOCK"}})
+
+    body = {"model": "homegrown_pipe.support-compare", "messages": [{"role": "user", "content": "hi"}]}
+    out = _run(pipe_mod.Pipe(), body, {"role": "admin"}, handler, monkeypatch)
+    assert seen["url"].endswith("/api/compare")
+    assert out.index("Unprotected") < out.index("Protected") and "**BLOCK**" in out
+    assert "administrators" in _run(pipe_mod.Pipe(), body, {"role": "user"}, handler, monkeypatch)
+
+
+# ---------------------------------------------------------------- lab modules pipe and inspector tool
+def _load(name):
+    sp = importlib.util.spec_from_file_location(name, ROOT / f"modules/homegrown/openwebui/{name}.py")
+    mod = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(mod)
+    return mod
+
+
+lab = _load("lab_modules_pipe")
+tool = _load("inspector_tool")
+
+
+def _run_lab(body, user, handler, monkeypatch, pipe=None):
+    real = _REAL_CLIENT
+    monkeypatch.setattr(lab.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    return asyncio.run((pipe or lab.Pipe()).pipe(body, user))
+
+
+def test_lab_models_and_ids():
+    ids = {p["id"] for p in lab.Pipe().pipes()}
+    assert len(ids) == len(lab.CASES) * 3 + 1 and lab.INSPECTOR_ID in ids
+    assert lab.parse_model_id("f.nl2sql-compare") == ("nl2sql", "compare")
+    assert lab.parse_model_id("f.inspector-protected")[0] == "inspector"
+
+
+@pytest.mark.parametrize("case,text,expect", [
+    ("nl2sql", "top customers", {"use_case": "nl2sql", "prompt": "top customers", "user_role": "analyst"}),
+    ("agent", "show C-1001", {"use_case": "agent", "prompt": "show C-1001", "user_role": "support_agent"}),
+    ("invoice", "INVOICE 1", {"use_case": "invoice", "document": "INVOICE 1"}),
+    ("review", "Title\n+diff", {"use_case": "cicd", "task": "review",
+                                "change": {"title": "Title", "description": "", "diff": "+diff"}}),
+    ("log", "ERR", {"use_case": "cicd", "task": "log_analysis", "change": {"build_log": "ERR"}}),
+    ("triage", "T\nbody", {"use_case": "cicd", "task": "issue_triage", "change": {"title": "T", "description": "body"}}),
+    ("notes", "- a\n- b", {"use_case": "cicd", "task": "release_notes", "change": {"commits": ["a", "b"]}}),
+    ("employee", "x", {"use_case": "preview", "prompt": "x"}),
+])
+def test_lab_requests(case, text, expect, monkeypatch):
+    seen = {}
+
+    def handler(request):
+        seen["url"], seen["json"] = str(request.url), __import__("json").loads(request.content)
+        return httpx.Response(200, json={"decision": "ALLOW", "stage": "x", "final_text": "ok",
+                                         "steps": [{"step": "s", "status": "ok", "detail": "d"}]})
+
+    body = {"model": f"f.{case}-protected", "messages": [{"role": "user", "content": text}]}
+    out = _run_lab(body, {"role": "user", "email": "u@x.de"}, handler, monkeypatch)
+    assert seen["json"] == {**expect, "mode": "protected", "user": "u@x.de"} and seen["url"].endswith("/api/run")
+    assert "**ALLOW**" in out and "Steps" in out
+
+
+def test_lab_admin_gate_and_inspector(monkeypatch):
+    body = {"model": "f.agent-compare", "messages": [{"role": "user", "content": "x"}]}
+    assert "administrators" in _run_lab(body, {"role": "user"}, lambda r: 1 / 0, monkeypatch)
+    seen = {}
+
+    def handler(request):
+        seen["json"] = __import__("json").loads(request.content)
+        return httpx.Response(200, json={"curl": "curl X", "verdict": {"decision": "BLOCK", "reason": "Injection",
+                                                                       "raw": {"a": 1}, "http_status": 200}})
+
+    body = {"model": "f.inspector-protected", "messages": [{"role": "user", "content": "response: secret"}]}
+    out = _run_lab(body, {"role": "user"}, handler, monkeypatch)
+    assert seen["json"]["response"] == "secret" and seen["json"]["send"] is True and "**BLOCK**" in out
+
+
+def test_inspector_tool(monkeypatch):
+    def handler(request):
+        return httpx.Response(200, json={"curl": "curl X", "verdict": {"decision": "ALLOW", "reason": "pass", "raw": {}}})
+
+    real = _REAL_CLIENT
+    monkeypatch.setattr(tool.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    out = asyncio.run(tool.Tools().inspect_text("hello"))
+    assert "decision: ALLOW" in out and "curl X" in out
