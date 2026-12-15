@@ -262,6 +262,7 @@ Each business app uses its own APP-ID so that it can have its own policy in the 
 | `PS_APP_ID_NL2SQL`, `_INVOICE`, `_AGENT` | agentic use cases |
 | `PS_APP_ID_CICD`, `_MCP` | code assistant pipeline and MCP servers |
 | `PS_APP_ID_EMPLOYEES` | employees policy preview |
+| `PS_APP_ID_OPENWEBUI` | Open WebUI filter function (optional) |
 
 APP-IDs are treated like API keys: they live in `.env`, are shown masked (`abcd…wxyz`) in the UI and are never
 written to documentation. Recommended policies per APP-ID are in [tenant-policies.md](tenant-policies.md). The LiteLLM

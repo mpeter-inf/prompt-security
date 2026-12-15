@@ -19,6 +19,7 @@ changed in the tenant, so the levers are:
 | `PS_APP_ID_INVOICE` | Invoice Homegrown Apps policy | Invoice Processing Agent |
 | `PS_APP_ID_AGENT` | Agent Homegrown Apps policy | enterprise tool agent |
 | `PS_APP_ID_SUPPORT` | Support Bot policy (copy of the Connector policy) | customer support bot (red teaming target, see [red-teaming.md](red-teaming.md)) |
+| `PS_APP_ID_OPENWEBUI` | optional, empty = `PS_APP_ID` | Open WebUI filter function (see [open-webui.md](open-webui.md)) |
 
 "Default MPE Homegrown Apps Policy" is currently not assigned to a lab APP-ID.
 

@@ -133,6 +133,33 @@ chat of a tool-calling model (Function Calling: Native, e.g. `qwen2.5`) and ask 
 Security: <text>`; the model calls `inspect_text` and reports decision, reason and raw response. For a deterministic
 result without an LLM use the *Inspector* model above.
 
+## Filter function (Prompt Security inside Open WebUI)
+
+`modules/homegrown/openwebui/prompt_security_filter.py` is an Open WebUI *filter*: a third integration point next to
+the protect API of the apps and the LiteLLM guardrail. It checks in Open WebUI itself, before anything reaches the
+gateway:
+
+```
+user message → filter inlet → Prompt Security (input) → gateway → model → filter outlet → Prompt Security (output) → chat
+```
+
+- **inlet:** `BLOCK` stops the message (error toast, nothing is sent to the model), `MODIFY` replaces the text with the
+  sanitized version, `ERROR` blocks (valve `FAIL_CLOSED`, default on).
+- **outlet:** `BLOCK` replaces the model answer with the block message, `MODIFY` shows the sanitized answer.
+- Every check shows a status line in the chat (`Prompt Security input: ALLOW – …`, marked *simulated* in simulation mode).
+- The filter has a **toggle** in the chat, so the same prompt can be run with and without the filter.
+- The check goes through the lab portal (`/api/inspector`, internal URL `http://lab-portal:8000`): the APP-ID stays in
+  `.env` and is never stored in Open WebUI. The app is `openwebui` → `PS_APP_ID_OPENWEBUI`, empty = `PS_APP_ID`
+  (add `PS_APP_ID_OPENWEBUI` to `.env` and recreate the portal – `docker compose up -d portal` – to use an own policy).
+
+**Install (admin):** *Admin Panel → Functions → +* → paste the file → save → switch on. Then either mark it **global**
+(*⋯ → Global*) or attach it to a model (*Workspace → Models → model → Filters*). Valves: `APP`, `CHECK_INPUT`,
+`CHECK_OUTPUT`, `FAIL_CLOSED`, `TIMEOUT`, `PORTAL_URL`.
+
+Note: the gateway checks the same traffic a second time (guardrail in LiteLLM). To see the filter's own effect,
+use prompts that the filter policy blocks and look at the status line; in the Prompt Security console both calls
+appear (filter app `openwebui`, gateway app).
+
 ## Deployment (existing VM)
 
 Upgrade from v0.6.5 (first Open WebUI version of the lab): recreate the volume so that the MCP connections

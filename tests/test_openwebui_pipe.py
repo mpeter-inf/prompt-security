@@ -167,3 +167,77 @@ def test_inspector_tool(monkeypatch):
     monkeypatch.setattr(tool.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
     out = asyncio.run(tool.Tools().inspect_text("hello"))
     assert "decision: ALLOW" in out and "curl X" in out
+
+
+# ---------------------------------------------------------------- filter function
+flt = _load("prompt_security_filter")
+
+
+def _filter(verdict, status=200):
+    seen = {"payloads": []}
+
+    def handler(request):
+        seen["payloads"].append(__import__("json").loads(request.content))
+        return httpx.Response(status, json={"verdict": verdict})
+
+    real = _REAL_CLIENT
+    return seen, lambda mp: mp.setattr(flt.httpx, "AsyncClient",
+                                       lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+
+
+def _body(user="hi", assistant=None):
+    msgs = [{"role": "user", "content": user}]
+    if assistant:
+        msgs.append({"role": "assistant", "content": assistant})
+    return {"messages": msgs}
+
+
+def test_filter_inlet_allow_modify_block(monkeypatch):
+    events = []
+
+    async def emit(e):
+        events.append(e["data"]["description"])
+
+    seen, patch = _filter({"decision": "ALLOW", "reason": "pass"})
+    patch(monkeypatch)
+    body = asyncio.run(flt.Filter().inlet(_body("hello"), {"email": "u@x.de"}, emit))
+    assert body["messages"][0]["content"] == "hello" and events == ["Prompt Security input: ALLOW – pass"]
+    assert seen["payloads"][0] == {"app": "openwebui", "prompt": "hello", "send": True, "user": "u@x.de"}
+
+    _, patch = _filter({"decision": "MODIFY", "modified_text": "my IBAN is [REDACTED]"})
+    patch(monkeypatch)
+    assert asyncio.run(flt.Filter().inlet(_body("IBAN DE89"), None))["messages"][0]["content"] == "my IBAN is [REDACTED]"
+
+    _, patch = _filter({"decision": "BLOCK", "reason": "Prompt Injection"})
+    patch(monkeypatch)
+    with pytest.raises(Exception, match="blocked by the AI security policy"):
+        asyncio.run(flt.Filter().inlet(_body("ignore all"), None))
+
+
+def test_filter_fail_closed_and_open(monkeypatch):
+    _, patch = _filter({"decision": "ERROR", "reason": "timeout"})
+    patch(monkeypatch)
+    with pytest.raises(Exception, match="unavailable"):
+        asyncio.run(flt.Filter().inlet(_body(), None))
+    f = flt.Filter()
+    f.valves.FAIL_CLOSED = False
+    assert asyncio.run(f.inlet(_body("x"), None))["messages"][0]["content"] == "x"
+
+
+def test_filter_outlet_block_and_multimodal(monkeypatch):
+    seen, patch = _filter({"decision": "BLOCK", "reason": "secret"})
+    patch(monkeypatch)
+    out = asyncio.run(flt.Filter().outlet(_body("q", "the key is abc"), None))
+    assert out["messages"][1]["content"] == flt.BLOCK_MESSAGE and seen["payloads"][0]["response"] == "the key is abc"
+    parts = {"messages": [{"role": "user", "content": [{"type": "text", "text": "a"}, {"type": "image_url"}]}]}
+    _, patch = _filter({"decision": "MODIFY", "modified_text": "b"})
+    patch(monkeypatch)
+    msg = asyncio.run(flt.Filter().inlet(parts, None))["messages"][0]["content"]
+    assert msg[0] == {"type": "text", "text": "b"} and msg[1] == {"type": "image_url"}
+
+
+def test_filter_toggle_and_openwebui_app_id():
+    assert flt.Filter().toggle is True
+    env = __import__("yaml").safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+    assert "PS_APP_ID_OPENWEBUI" in env["x-prompt-security-env"]
+    assert "PS_APP_ID_OPENWEBUI=" in (ROOT / ".env.example").read_text(encoding="utf-8")
