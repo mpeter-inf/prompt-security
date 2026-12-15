@@ -13,6 +13,14 @@ model_list:
     litellm_params:
       model: ollama_chat/llama3.2:3b
       api_base: os.environ/OLLAMA_BASE_URL
+  - model_name: ollama-qwen7b          # stronger tool calling than the 3b model (~8 GB RAM)
+    litellm_params:
+      model: ollama_chat/qwen2.5:7b
+      api_base: os.environ/OLLAMA_BASE_URL
+  - model_name: ollama-gpt-oss         # open-weight model from OpenAI (~16 GB RAM), add to OLLAMA_MODELS first
+    litellm_params:
+      model: ollama_chat/gpt-oss:20b
+      api_base: os.environ/OLLAMA_BASE_URL
 
   # --- Cloud providers (not decided yet – uncomment when needed) -----------
   # - model_name: openai-gpt
