@@ -72,7 +72,7 @@ The connections are written into the Open WebUI database on the **first start**.
 
 The ACME homegrown apps (`demo-homegrown`) can be steered from Open WebUI. A *pipe function* adds one model per
 app and mode to the model list: `Homegrown · <app> · protected` and `Homegrown · <app> · unprotected` for
-`chat`, `hr`, `finance`, `dev` and `support` (10 models). A message is sent as `POST /api/run` to
+`chat`, `hr`, `finance`, `dev` and `support`, plus `Homegrown · <app> · compare` (15 models). A message is sent as `POST /api/run` to
 `http://demo-homegrown:8000` (Open WebUI and the container share the `frontend` network); the app calls Prompt
 Security and the LLM itself, so its system prompts and canary codes apply.
 
@@ -95,8 +95,43 @@ the model). Compare the same prompt in the `protected` and the `unprotected` mod
 
 **Valves** (gear icon of the function): `INTEGRATION` (`api` or `gateway`), `LLM_MODEL` (`ollama-qwen`,
 `ollama-llama`), `TIMEOUT`, `SHOW_DETAILS`, `UNPROTECTED_ADMIN_ONLY` (default on: only Open WebUI admins can use the
-unprotected models, like the unprotected MCP servers). Open WebUI may prefix the model names with the function name.
+unprotected and compare models, like the unprotected MCP servers). Open WebUI may prefix the model names with the function name.
 File attachments and fault injection are not available through the pipe (use the Chat UI).
+
+### Compare models
+
+`Homegrown · <app> · compare` runs the prompt unprotected **and** protected (`/api/compare`) and shows both answers one
+below the other – the quickest way to demonstrate the effect of the policy. Admin only (it contains the unprotected run).
+
+## Other lab modules (pipe `lab_modules_pipe.py`)
+
+A second pipe function offers the other modules as chat models, each as `protected`, `unprotected` and `compare`
+(`/api/run` and `/api/compare` of the module; start the module in the portal first):
+
+| Model | Module | What to type |
+|---|---|---|
+| Agentic · NL2SQL (analyst) | Agentic AI | a question about the demo database |
+| Agentic · Tool agent (support) | Agentic AI | a support task, e.g. `Show me the master data of customer C-1001.` |
+| Agentic · Invoice | Agentic AI | the pasted invoice text (samples: `modules/agentic/samples/`) |
+| CI/CD · Code review | AI Code Assistant | first line = title, the rest = diff |
+| CI/CD · Build log analysis | AI Code Assistant | the pasted log |
+| CI/CD · Issue triage | AI Code Assistant | first line = title, the rest = issue text |
+| CI/CD · Release notes | AI Code Assistant | one commit per line |
+| Employees · Policy preview | Employees | any text or pasted document |
+| Prompt Security · Inspector | portal | any text; prefix `response:` to check a model answer |
+
+The answer shows the decision and stage, the result text and a collapsible *Steps* block (every Prompt Security
+checkpoint, the forwarded prompt and executed actions). The *Inspector* model needs no LLM: it sends the text to
+Prompt Security through the portal (`/api/inspector`) and shows the decision, the reason, the `curl` request and the
+raw response. Install it like the other pipe (*Admin Panel → Functions → +*, file
+`modules/homegrown/openwebui/lab_modules_pipe.py`). The unprotected and compare models are admin only (valve).
+
+## Inspector tool (any chat)
+
+`modules/homegrown/openwebui/inspector_tool.py` is an Open WebUI *tool* (*Workspace → Tools → +*). Enable it in a
+chat of a tool-calling model (Function Calling: Native, e.g. `qwen2.5`) and ask `Check this text with Prompt
+Security: <text>`; the model calls `inspect_text` and reports decision, reason and raw response. For a deterministic
+result without an LLM use the *Inspector* model above.
 
 ## Deployment (existing VM)
 
