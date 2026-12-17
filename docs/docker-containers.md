@@ -59,6 +59,7 @@ flowchart LR
 | `demo-homegrown` | `pslab/demo-homegrown` | yes | `homegrown` | chat app with business apps |
 | `demo-agentic` | `pslab/demo-agentic` | yes | `agentic` | NL2SQL, invoice agent, tool agent |
 | `demo-agentic-db` | `postgres:16-alpine` | no | `agentic` | demo database of the agentic module |
+| `demo-oss-agent` | `pslab/demo-oss-agent` | yes | `oss-agent` | support agent as LangGraph state graph (shares `demo-agentic-db`) |
 | `demo-code` | `pslab/demo-code` | yes | `codeassist` | AI CI/CD pipeline, MCP servers, webhook receiver |
 | `demo-code-git` | `gitea/gitea:1.24-rootless` | no | `codeassist` | Gitea repository for VS Code |
 | `demo-employees` | `pslab/demo-employees` | yes | `employees` | ACME intranet, browser-extension test cards |
@@ -87,6 +88,7 @@ the portal starts and stops them through `lab-lifecycle`, according to the allow
 |---|---|---|
 | `homegrown` | `demo-homegrown` | `homegrown` |
 | `agentic` | `demo-agentic-db`, `demo-agentic` | `agentic` |
+| `oss-agent` | `demo-agentic-db`, `demo-oss-agent` | `oss-agent` |
 | `code-assistant` | `demo-code-git`, `demo-code`, `demo-llmgw` | `codeassist` |
 | `employees` | `demo-employees` | `employees` |
 | `open-webui` | `demo-code-git`, `demo-code`, `demo-llmgw`, `demo-openwebui` | `openwebui` (+ `codeassist` for the shared containers) |
@@ -116,10 +118,10 @@ existing ones.
 |---|---|---|---|
 | `frontend` | bridge | nginx, portal, all app modules, `demo-llmgw`, `demo-openwebui`, `demo-code-git` | ingress from nginx; outbound access of the apps to the Prompt Security API |
 | `egress` | bridge | litellm, ollama | outbound access for cloud providers and the model download |
-| `backend` | **internal** | litellm, ollama, postgres, portal, `demo-homegrown`, `demo-agentic`, `demo-code`, `demo-llmgw`, `lab-ollama-init` | data plane, no internet |
+| `backend` | **internal** | litellm, ollama, postgres, portal, `demo-homegrown`, `demo-agentic`, `demo-oss-agent`, `demo-code`, `demo-llmgw`, `lab-ollama-init` | data plane, no internet |
 | `mgmt` | **internal** | portal, lifecycle | portal ↔ lifecycle |
 | `dockerapi` | **internal** | lifecycle, docker-proxy | lifecycle ↔ socket proxy |
-| `agentic` | **internal** | `demo-agentic`, `demo-agentic-db` | database of the agentic module |
+| `agentic` | **internal** | `demo-agentic`, `demo-oss-agent`, `demo-agentic-db` | database of the agentic module (shared with the oss-agent module) |
 | `codeassist` | **internal** | `demo-code`, `demo-code-git` | Gitea API and webhooks |
 
 Design consequences:
@@ -192,6 +194,7 @@ images need them (data-directory ownership, model directory); they keep `no-new-
 | `demo.` / `portal.` | `lab-portal:8000` | no for `/login`, `/logout`, `/static/`; yes elsewhere | `/auth/` returns 404 from outside |
 | `chat.` / `homegrown.` | `demo-homegrown:8000` | yes | `/internal/` returns 404 |
 | `agentic.` | `demo-agentic:8000` | yes | |
+| `oss-agent.` | `demo-oss-agent:8000` | yes | |
 | `code.` | `demo-code:8000` | yes | module UI |
 | `mcp.` | `demo-code:8000` | **no** (optional `MCP_TOKEN`) | only `/mcp…`; everything else 404 |
 | `git.` | `demo-code-git:3000` | no (Gitea accounts) | `client_max_body_size 100m` |

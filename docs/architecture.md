@@ -17,6 +17,7 @@ Companion documents:
 | [tenant-policies.md](tenant-policies.md) | recommended Prompt Security policies per APP-ID |
 | [dev-llm-gateway.md](dev-llm-gateway.md) | internal LLM gateway for developers |
 | [open-webui.md](open-webui.md) | Open WebUI with MCP tools |
+| [oss-agent.md](oss-agent.md) | Open-Source Agent (LangGraph): graph, modes, test cases |
 | [red-teaming.md](red-teaming.md) | red teaming target API, local scans, OWASP mapping |
 
 ## 1 · Purpose and scope
@@ -60,7 +61,7 @@ LLM providers are prepared in the LiteLLM config but disabled.
 | Prompt Security | tenant API `https://eunorth.prompt.security/api/protect`, one APP-ID per business app |
 | Firewall | UFW default-deny; SSH and HTTPS only from the jump host (and an optional admin network) |
 
-Host names (all `<name>.worklabs-acme.de`): `demo`/`portal`, `chat`/`homegrown`, `agentic`, `code`, `git`, `mcp`,
+Host names (all `<name>.worklabs-acme.de`): `demo`/`portal`, `chat`/`homegrown`, `agentic`, `oss-agent`, `code`, `git`, `mcp`,
 `employees`, `redteam`, `llm`, `webui`.
 
 ## 3 · Architecture
@@ -126,6 +127,7 @@ POST /api/reset (optional, for modules with state; called before a test run when
 |---|---|---|---|
 | Homegrown AI Apps & Gateway | `demo-homegrown` | `chat.` | 18 (`APP-*`, `GW-*`) |
 | Agentic AI | `demo-agentic`, `demo-agentic-db` | `agentic.` | 22 (`AGT-*`) |
+| Open-Source Agent (LangGraph) | `demo-oss-agent` (+ `demo-agentic-db`) | `oss-agent.` | 8 (`OSA-*`) |
 | AI Code Assistant | `demo-code`, `demo-code-git`, `demo-llmgw` | `code.`, `git.`, `mcp.`, `llm.` | 31 (`CR-*`, `LOG-*`, `TRI-*`, `MCP-*`, `DEV-*`, …) |
 | Employees | `demo-employees` | `employees.` | 9 automated (`EMP-*`), 10 cards |
 | Open WebUI | `demo-openwebui` (+ shared) | `webui.` | interactive, no catalog |
@@ -346,7 +348,7 @@ Controls in the protected path: Prompt Security checkpoints, SQL policy, role-ba
 queue (`/api/approvals`), least-privilege database roles. The unprotected path is intentionally naive (owner role,
 every tool, no checks; its database changes are rolled back). Six sample invoices live in `modules/agentic/samples`.
 
-**Autonomy guardrails (supervised level, `modules/agentic/app/autonomy.py`):**
+**Autonomy guardrails (supervised level, `shared/autonomy`):**
 - *Run budget per task:* at most `MAX_STEPS` LLM rounds, `MAX_WRITES` write actions and `AGENT_RUN_TIMEOUT` seconds
   (default 300) of wall-clock time. Exceeding any of them stops the run (BLOCK in protected mode).
 - *Loop detection:* the same tool with the same arguments more than `MAX_REPEATS` (2) times stops the run.
@@ -355,6 +357,13 @@ every tool, no checks; its database changes are rolled back). Six sample invoice
   role allowlist and the planned writes must stay within the write limit. Otherwise the run is rejected before any
   tool executes. An accepted plan is passed to the executor as guidance; the policy still applies to every call.
   The plan is not a security boundary on its own: the execution-time checks remain authoritative.
+
+### 6.5a Open-Source Agent (`modules/oss-agent`)
+
+The tool agent of §6.5 rebuilt as a LangGraph state graph (`plan → agent ⇄ tools`) to show how a third-party agent framework is
+protected. Three request modes: *unprotected*, *gateway only* (checks at the LLM boundary, as the LiteLLM guardrails do) and *full*
+(Prompt Security, tool policy and approval queue at every tool boundary, plus `shared/autonomy` run limits). The gap between
+gateway-only and full is the result of the test cases `OSA-004` and `OSA-006` (`known_gap`). Details: [oss-agent.md](oss-agent.md).
 
 ### 6.6 AI Code Assistant (`modules/code-assistant`)
 

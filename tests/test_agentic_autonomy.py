@@ -1,7 +1,5 @@
 """Unit tests for the autonomy guardrails of the Agentic AI tool agent (no Docker / LLM / DB required)."""
 
-import importlib
-import importlib.util
 import sys
 from pathlib import Path
 
@@ -9,14 +7,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Load the agentic "app" package under a unique name (same approach as tests/test_agentic.py)
-_pkg = ROOT / "modules" / "agentic" / "app"
-if "agentic_app" not in sys.modules:
-    _spec = importlib.util.spec_from_file_location("agentic_app", _pkg / "__init__.py",
-                                                   submodule_search_locations=[str(_pkg)])
-    sys.modules["agentic_app"] = importlib.util.module_from_spec(_spec)
-    _spec.loader.exec_module(sys.modules["agentic_app"])
-autonomy = importlib.import_module("agentic_app.autonomy")
+sys.path.insert(0, str(ROOT / "shared"))
+import autonomy  # noqa: E402  (shared/autonomy, used by the agentic and oss-agent modules)
+
 RunBudget, parse_plan, validate_plan, plan_as_text = (
     autonomy.RunBudget, autonomy.parse_plan, autonomy.validate_plan, autonomy.plan_as_text)
 

@@ -1,4 +1,6 @@
-"""Run limits and plan validation for the tool agent (no dependencies, unit-testable).
+"""Run limits and plan validation for tool agents (no dependencies, unit-testable).
+
+Shared by the Agentic AI tool agent and the Open-Source Agent (LangGraph) module.
 
 Autonomy guardrails for the "supervised" level:
 * RunBudget      – hard limits per run: wall-clock time, steps, repeated identical tool calls

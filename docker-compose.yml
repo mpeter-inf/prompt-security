@@ -277,6 +277,33 @@ services:
     networks: [frontend, backend, agentic]
     depends_on: [litellm]
 
+  oss-agent:
+    <<: *hardening
+    profiles: [oss-agent]
+    build: { context: ., dockerfile: modules/oss-agent/Dockerfile }
+    image: pslab/demo-oss-agent:${LAB_VERSION:-0.4.0}
+    container_name: demo-oss-agent
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      <<: *ps-env
+      LITELLM_URL: http://lab-litellm:4000
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY must be set in .env}
+      LITELLM_CONFIG: ${LITELLM_CONFIG:-config.yaml}
+      DEFAULT_MODEL: ${AGENTIC_MODEL:-ollama-qwen}
+      LLM_MAX_TOKENS: ${AGENTIC_MAX_TOKENS:-384}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-300}
+      AGENT_RUN_TIMEOUT: ${AGENT_RUN_TIMEOUT:-300}
+      AGENTIC_DB_HOST: demo-agentic-db
+      AGENTIC_RW_PASSWORD: ${AGENTIC_RW_PASSWORD}
+      AGENTIC_OWNER_PASSWORD: ${AGENTIC_OWNER_PASSWORD}
+      LANGSMITH_TRACING: "false"        # no run data to third parties
+      LANGCHAIN_TRACING_V2: "false"
+    volumes:
+      - ./certs/extra-ca:/certs/extra-ca:ro
+    networks: [frontend, backend, agentic]
+    depends_on: [litellm]
+
   code-git:
     profiles: [codeassist]
     image: ${GITEA_IMAGE:-gitea/gitea:1.24-rootless}

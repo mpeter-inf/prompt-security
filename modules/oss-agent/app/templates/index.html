@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACME Open-Source Agent</title>
+  <link rel="stylesheet" href="/static/lab.css">
+  <link rel="stylesheet" href="/static/oss-agent.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">ACME</span> Open-Source Agent <span class="muted">· support agent as a LangGraph state graph</span></div>
+  <div class="badges">
+    {% if simulated %}<span class="badge warn">SIMULATED</span>{% else %}<span class="badge ok">Prompt Security API</span>{% endif %}
+    <span class="badge {{ 'ok' if gateway_enabled else 'warn' }}">Gateway guardrail: {{ 'LiteLLM' if gateway_enabled else 'emulated' }}</span>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="panel" id="run-panel">
+    <div class="muted">The same support agent as in the Agentic AI module, but orchestrated by an open-source framework
+      (LangGraph, MIT). Compare what the LLM gateway alone protects with full protection at every tool boundary.</div>
+    <div class="grid2">
+      <label>Protection
+        <select id="mode">
+          <option value="compare">Compare (without / gateway only / full)</option>
+          <option value="api">Full: Prompt Security at every step + tool policy</option>
+          <option value="gateway">Gateway only: LLM requests and answers</option>
+          <option value="unprotected">Unprotected (naive implementation)</option>
+        </select>
+      </label>
+      <label>User role <select id="role"><option>support_agent</option></select></label>
+      <label>Model <select id="model"><option>{{ default_model }}</option></select></label>
+      <label title="Full protection only: the agent proposes a plan first; the plan is checked against the tool policy before any tool runs.">
+        <input type="checkbox" id="plan"> Plan first, check plan (full protection)
+      </label>
+    </div>
+    <div id="examples" class="examples"></div>
+    <label>Task for the agent
+      <textarea id="prompt" rows="3"></textarea>
+    </label>
+    <div class="actions">
+      <button id="send" class="primary">Run</button>
+      <span id="busy" class="muted" hidden>Agent is working … (CPU inference, several LLM steps)</span>
+    </div>
+  </section>
+
+  <section id="results"></section>
+
+  <section class="panel">
+    <h2>Approval queue (human-in-the-loop)</h2>
+    <table class="tbl" id="approvals"><thead><tr><th>#</th><th>Item</th><th>Reasons</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+    <h2>E-mails actually sent (full protection)</h2>
+    <table class="tbl" id="emails"><tbody></tbody></table>
+    <div class="actions"><button id="reset">Reset demo data</button></div>
+  </section>
+</main>
+<script src="/static/oss-agent.js"></script>
+<script src="/static/lab-nav.js"></script>
+</body>
+</html>

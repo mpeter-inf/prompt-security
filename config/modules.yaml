@@ -27,6 +27,18 @@ modules:
     test_cases: agentic
     reset_before_tests: true
 
+  - id: oss-agent
+    name: Open-Source Agent (LangGraph)
+    short: Open-Source Agent
+    summary: The support tool agent built with the open-source framework LangGraph (MIT). Compares an unprotected agent, an agent behind the protected LLM gateway only and an agent with Prompt Security at every tool boundary. Uses the demo database of the Agentic AI module.
+    protection: Prompt Security at every graph step (task, plan, tool arguments, tool results, answer) + tool policy + approval queue + run budget – in the container; gateway-only mode checks the LLM boundary (LiteLLM guardrail)
+    status: available
+    containers: [demo-agentic-db, demo-oss-agent]   # start order; shared database with the Agentic AI module
+    url: https://oss-agent.{domain}
+    api: http://demo-oss-agent:8000
+    test_cases: oss-agent
+    reset_before_tests: true
+
   - id: code-assistant
     name: AI Code Assistant
     short: Code Assistant

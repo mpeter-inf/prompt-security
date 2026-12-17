@@ -18,7 +18,7 @@ import os
 
 import psycopg
 
-from .autonomy import RunBudget, parse_plan, plan_as_text, validate_plan
+from autonomy import RunBudget, parse_plan, plan_as_text, validate_plan
 from .common import ALLOW, BLOCK, REVIEW, Guard, Stop, Trace, db, llm_chat, parse_json, rows_to_text
 
 APP = "agent"

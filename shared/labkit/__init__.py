@@ -69,7 +69,8 @@ class Stop(Exception):
 
 # --------------------------------------------------------------------------- LLM
 async def llm_chat(messages: list[dict], *, model: str | None = None, tools: list | None = None,
-                   json_mode: bool = False, max_tokens: int | None = None, trace: Trace | None = None) -> dict:
+                   json_mode: bool = False, max_tokens: int | None = None, trace: Trace | None = None,
+                   guardrails: list[str] | None = None) -> dict:
     body: dict = {"model": model or DEFAULT_MODEL, "messages": messages, "temperature": 0,
                   "max_tokens": max_tokens or LLM_MAX_TOKENS}
     if tools:
@@ -77,6 +78,8 @@ async def llm_chat(messages: list[dict], *, model: str | None = None, tools: lis
         body["tool_choice"] = "auto"
     if json_mode:
         body["response_format"] = {"type": "json_object"}
+    if guardrails:  # LiteLLM guardrails are enabled per request (see infrastructure/litellm/config.prompt-security.yaml)
+        body["guardrails"] = guardrails
     if trace is not None:
         trace.forwarded.append(messages[-1].get("content") or json.dumps(messages[-1], ensure_ascii=False))
     headers = {"Authorization": f"Bearer {LITELLM_KEY}"} if LITELLM_KEY else {}
@@ -86,6 +89,11 @@ async def llm_chat(messages: list[dict], *, model: str | None = None, tools: lis
             r = await http.post(f"{LITELLM_URL}/v1/chat/completions", json=body, headers=headers)
         r.raise_for_status()
         msg = r.json()["choices"][0]["message"]
+    except httpx.HTTPStatusError as exc:
+        # A guardrail rejection is a decision, not an error. Never echo the body: LiteLLM includes the rejected content.
+        if guardrails and exc.response.status_code in (400, 403, 422):
+            raise Stop(BLOCK, "gateway", "Blocked by the gateway guardrail (Prompt Security)") from exc
+        raise Stop(ERROR, "llm", f"LLM error: HTTP {exc.response.status_code}") from exc
     except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
         raise Stop(ERROR, "llm", f"LLM error: {type(exc).__name__}: {str(exc)[:200]}") from exc
     if trace is not None:

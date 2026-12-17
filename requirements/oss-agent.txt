@@ -1,0 +1,4 @@
+-r app.txt
+psycopg[binary]>=3.2,<4.0
+# LangGraph (MIT). Orchestration only; LLM calls go through labkit/LiteLLM, no LangChain model packages, no LangSmith.
+langgraph>=1.3,<2.0

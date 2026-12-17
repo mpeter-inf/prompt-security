@@ -8,6 +8,7 @@ uses **Ollama (CPU)** as a local LLM.
 |---|---|---|
 | **Homegrown AI Apps & Multi-Provider Gateway** | ✅ available | Chat app with business apps (HR, finance, dev), file upload, LiteLLM gateway, API and gateway integration – 18 test cases |
 | **Agentic AI** | ✅ available | Natural Language to SQL, Invoice Processing Agent, enterprise tool agent with approval queue, run budget and optional checked plan – 22 test cases |
+| **Open-Source Agent** | ✅ available | The support agent as a LangGraph (MIT) state graph: unprotected vs. gateway-only vs. full protection at every tool boundary – 8 test cases, see [docs/oss-agent.md](docs/oss-agent.md) |
 | **AI Code Assistant** | ✅ available | Gitea repo for VS Code on the jump host, AI CI/CD pipeline (review, log analysis, release notes, test data, issue triage), five MCP servers with protected/unprotected endpoints – 31 test cases |
 | **Employees** | ✅ available | ACME intranet with synthetic documents, test cards for the browser extension on the jump host, shadow AI list – 10 cards / 9 automated policy previews |
 | **Open WebUI** | ✅ available | ChatGPT-like chat UI (Open WebUI) on the protected internal LLM gateway with the lab MCP servers as tools – login via the lab login (trusted header), see [docs/open-webui.md](docs/open-webui.md) |
@@ -17,7 +18,7 @@ uses **Ollama (CPU)** as a local LLM.
 
 - [Project documentation](docs/architecture.md) – purpose, architecture, data flows, Prompt Security integration, modules, test framework, security model, operations
 - [Docker containers](docs/docker-containers.md) – every container, Dockerfile, network, volume and hardening setting
-- Further guides: [go-live](docs/go-live.md), [jump host](docs/jump-host.md), [Open WebUI](docs/open-webui.md), [red teaming](docs/red-teaming.md), [tenant policies](docs/tenant-policies.md), [dev LLM gateway](docs/dev-llm-gateway.md)
+- Further guides: [go-live](docs/go-live.md), [jump host](docs/jump-host.md), [Open WebUI](docs/open-webui.md), [Open-Source Agent](docs/oss-agent.md), [red teaming](docs/red-teaming.md), [tenant policies](docs/tenant-policies.md), [dev LLM gateway](docs/dev-llm-gateway.md)
 
 ## Architecture
 
@@ -90,7 +91,7 @@ cp .env.example .env && ./deployment/ubuntu/generate-secrets.sh
 ```bash
 ./pki/scripts/01-init-root-ca.sh                           # root CA, key AES-256 encrypted
 ./pki/scripts/02-create-key-csr.sh demo demo.worklabs-acme.de portal.worklabs-acme.de chat.worklabs-acme.de \
-    homegrown.worklabs-acme.de agentic.worklabs-acme.de code.worklabs-acme.de git.worklabs-acme.de mcp.worklabs-acme.de \
+    homegrown.worklabs-acme.de agentic.worklabs-acme.de oss-agent.worklabs-acme.de code.worklabs-acme.de git.worklabs-acme.de mcp.worklabs-acme.de \
     employees.worklabs-acme.de redteam.worklabs-acme.de llm.worklabs-acme.de webui.worklabs-acme.de --ip 10.50.50.10                   # the key stays on this host
 ./pki/scripts/03-sign-csr.sh pki/csr/demo.csr 365          # shows SANs, enforces serverAuth
 ./pki/scripts/04-verify.sh pki/issued/demo.crt pki/private/demo.key
@@ -125,6 +126,7 @@ Then open these in the browser:
 - `https://demo.worklabs-acme.de` – portal
 - `https://chat.worklabs-acme.de` – Homegrown module
 - `https://agentic.worklabs-acme.de` – Agentic AI module
+- `https://oss-agent.worklabs-acme.de` – Open-Source Agent (LangGraph)
 - `https://code.worklabs-acme.de` – AI Code Assistant module
 - `https://git.worklabs-acme.de` – Gitea
 - `https://mcp.worklabs-acme.de/mcp` – MCP server
