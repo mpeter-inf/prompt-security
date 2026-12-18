@@ -17,8 +17,10 @@ ufw default deny incoming
 ufw default allow outgoing
 if [[ -n "$ADMIN_NET" ]]; then
   ufw allow from "$ADMIN_NET" to any port 22 proto tcp comment 'SSH admin network'
+  ufw allow from "$ADMIN_NET" to any port "$HTTPS_PORT" proto tcp comment 'HTTPS admin network'
 else
   ufw allow 22/tcp comment 'SSH (access controlled by ZTNA)'
+  ufw allow "$HTTPS_PORT"/tcp comment 'HTTPS (access controlled by ZTNA)'
 fi
 
 # DOCKER-USER: access to published container ports (nginx 8443 in the container) only from ADMIN_NET if set, otherwise open (ZTNA).
