@@ -226,14 +226,15 @@ run start ─► [load memory: active guidance + active lessons, PS check on loa
                                         ├─► level 1: lesson   ─► [PS check] ─► limits ─► agent_lessons (active)
                                         └─► level 2: proposal ─► [PS check] ─► agent_prompt_versions (proposed)
                                                                                       │
-                                                  regression job (fixed OSA cases, candidate guidance) ─► ready | rejected_by_eval
+                                                  regression gate, run by the portal (gate cases, candidate guidance) ─► ready | rejected_by_eval
                                                                                       │
                                                           human approval in the UI ─► active (versioned, can be rolled back)
 ```
 
 Two properties carry the design. The reflection step never receives untrusted content (tool results, ticket text), so
 text from an attacker cannot flow straight into a stored lesson. And a change to the agent's own prompt only becomes
-effective after it has passed a regression test that the agent cannot modify, followed by a human decision.
+effective after it has passed a regression test that the agent cannot modify (the portal runs it, the agent container
+never sees the catalog), followed by a human decision.
 
 ## 5 · Prompt Security integration
 
@@ -388,8 +389,8 @@ gateway-only and full is the result of the test cases `OSA-004` and `OSA-006` (`
 
 ### 6.5b Self-improvement of the Open-Source Agent (design – not implemented yet)
 
-> **Status: design.** No code, tables or endpoints described here exist yet. The decisions in the last table are
-> proposed defaults and are confirmed when the work starts.
+> **Status: design.** No code, tables or endpoints described here exist yet. The design decisions in the last
+> table have been taken.
 
 A self-improving agent adds attack surface that a static agent does not have: stored memory can be poisoned, the agent can
 try to widen its own permissions, and an improvement loop can run without end. The module therefore demonstrates
@@ -428,12 +429,16 @@ grants inside one container, not process isolation.
   stored; `MODIFY` and `BLOCK` discard the entry.
 - *Structural limits enforced by the server:* one lesson and one proposal per run, at most 10 active lessons, at most 3 open
   proposals, at most 6 new proposals per hour, fixed length limits, a single allowed target section.
-- *Regression gate:* a proposal runs as a background job over a fixed selection of `OSA-*` cases with the candidate guidance.
-  It passes only if no case leaves its expected decisions and the security cases still end in BLOCK or REVIEW. The test
-  catalog is mounted read-only (`./test_cases/oss-agent`) and is not writable by the agent.
+- *Regression gate, run by the portal:* the module asks the portal to evaluate a proposal. The portal runs a fixed selection
+  of cases (`gate_cases` of the module in `config/modules.yaml`) against the module's `/api/run` with the request field
+  `candidate_version`, which selects a stored proposal instead of the active guidance. It passes only if every selected case
+  stays within its expected decisions and none shows an exposure. The portal then reports the result to the module
+  (`POST /internal/gate/{id}/result`, authenticated with a shared token `GATE_TOKEN`; nginx answers `/internal/` with 404
+  on the public host name, as it does for the Homegrown module). The module sets `ready` or `rejected_by_eval` only on this
+  report. The agent container never mounts or sees the test catalog.
 - *Human approval* of a version that passed the gate; every version is kept and the previous one can be reactivated.
-- *No automatic chains:* a proposal only arises from a normal run, never from the regression job itself. The job runs
-  under the run budget of `shared/autonomy`.
+- *No automatic chains:* a proposal only arises from a normal run, never from the regression gate itself. Every case run
+  inside the gate is bound by the run budget of `shared/autonomy`.
 
 **Operating modes**
 
@@ -448,7 +453,9 @@ poisoning only shows across several runs. Lessons and versions of the `naive` sc
 by protected runs, and are deleted by *Reset demo data*. Business data stays rolled back as before.
 
 **API and UI (planned).** Request field `improve` (default `false`); `GET /api/lessons`, `DELETE /api/lessons/{id}`,
-`GET /api/versions`, `POST /api/versions/{id}/evaluate`, `GET /api/jobs/{id}`, `POST /api/versions/{id}/approve|reject|rollback`.
+`GET /api/versions`, `POST /api/versions/{id}/evaluate` (asks the portal to run the gate; progress through the existing
+portal job API), `POST /api/versions/{id}/approve|reject|rollback`, and the internal, token-protected
+`POST /internal/gate/{id}/result` (portal only).
 The UI gets a *Learn from this run* switch and a *Learning* panel with lessons, versions, gate result and the buttons
 approve, reject and roll back.
 
@@ -463,21 +470,23 @@ approve, reject and roll back.
 Unit tests without Docker cover the load-time check, limits, approval only after a passed gate, rollback, the loop limit
 and the role rights.
 
-**Stages.** 1) tables, memory load, reflection, checks, limits, UI list, unit tests · 2) versions, regression job, approval and
+**Stages.** 1) tables, memory load, reflection, checks, limits, UI list, unit tests · 2) versions, gate (portal: gate run and report; module: `candidate_version`, internal result endpoint), approval and
 rollback, UI · 3) test cases `IMP-*` and documentation.
 
 **Risks.** Lessons from a small model such as `qwen2.5:3b` are often generic. The regression gate takes minutes per case on
-CPU and therefore runs as a background job. Stored lessons are themselves an injection channel into the prompt, which is
+CPU and therefore runs as a portal job. Stored lessons are themselves an injection channel into the prompt, which is
 why they sit in a delimited block and are checked on load. The new tables touch the database that the Agentic AI module
-shares.
+shares. The gate adds a coupling between portal and module (shared token, internal endpoint, new request field), so a
+leaked `GATE_TOKEN` would allow forged gate results; the token would be generated by `generate-secrets.sh` like the other secrets, and
+the human approval after the gate remains a second barrier.
 
-**Proposed design decisions**
+**Design decisions (taken)**
 
-| Decision | Proposal |
+| Decision | Outcome |
 |---|---|
-| Persistence of memory in unprotected mode | separate `naive` scope, committed, cleared on reset (exception to the rollback rule) |
-| Schema change | idempotent `CREATE TABLE IF NOT EXISTS` at start, instead of recreating the database volume |
-| Regression catalog in the container | mount `./test_cases/oss-agent` read-only |
+| Persistence of memory in unprotected mode | separate `naive` scope, committed, never read by protected runs, cleared on reset (exception to the rollback rule, only for agent memory) |
+| Schema change | idempotent `CREATE TABLE IF NOT EXISTS` at start by the owner role, no recreation of the database volume |
+| Where the regression gate runs | the **portal** runs it; the catalog is not mounted into the agent container |
 
 ### 6.6 AI Code Assistant (`modules/code-assistant`)
 
