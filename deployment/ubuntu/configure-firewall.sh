@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Default-deny firewall for the Ubuntu Docker host.
-#  * SSH (22) and HTTPS (443) only from the admin network (ADMIN_NET)
+#  * Access is controlled by the ZTNA in front of the host: by default SSH (22) and HTTPS (443)
+#    are open to any source address. Optional: restrict to the ZTNA connector / a network (ADMIN_NET).
 #  * Ports published by Docker are NOT filtered by UFW → additional rules in DOCKER-USER
 #
-#   sudo ADMIN_NET=10.10.5.0/24 ./deployment/ubuntu/configure-firewall.sh
+#   sudo ./deployment/ubuntu/configure-firewall.sh                          # ZTNA: no source restriction
+#   sudo ADMIN_NET=10.10.5.0/24 ./deployment/ubuntu/configure-firewall.sh   # optional: only from this net/IP
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo "Please run with sudo." >&2; exit 1; }
 ADMIN_NET="${ADMIN_NET:-}"
@@ -13,13 +15,21 @@ apt-get install -y ufw >/dev/null
 ufw --force reset >/dev/null
 ufw default deny incoming
 ufw default allow outgoing
-[[ -n "$ADMIN_NET" ]] && ufw allow from "$ADMIN_NET" to any port 22 proto tcp comment 'SSH admin network'
+if [[ -n "$ADMIN_NET" ]]; then
+  ufw allow from "$ADMIN_NET" to any port 22 proto tcp comment 'SSH admin network'
+else
+  ufw allow 22/tcp comment 'SSH (access controlled by ZTNA)'
+fi
 
-# DOCKER-USER: access to published container ports (nginx 8443 in the container) only from the admin network.
+# DOCKER-USER: access to published container ports (nginx 8443 in the container) only from ADMIN_NET if set, otherwise open (ZTNA).
 AFTER=/etc/ufw/after.rules
 sed -i '/# BEGIN PSLAB DOCKER-USER/,/# END PSLAB DOCKER-USER/d' "$AFTER"
 ADMIN_RULE=""
-[[ -n "$ADMIN_NET" ]] && ADMIN_RULE="-A DOCKER-USER -s $ADMIN_NET -p tcp --dport 8443 -j RETURN"
+DROP_RULE=""
+if [[ -n "$ADMIN_NET" ]]; then
+  ADMIN_RULE="-A DOCKER-USER -s $ADMIN_NET -p tcp --dport 8443 -j RETURN"
+  DROP_RULE="-A DOCKER-USER -p tcp --dport 8443 -j DROP"
+fi
 cat >> "$AFTER" <<RULES
 # BEGIN PSLAB DOCKER-USER
 *filter
@@ -29,7 +39,7 @@ cat >> "$AFTER" <<RULES
 -A DOCKER-USER -s 172.16.0.0/12 -j RETURN
 $ADMIN_RULE
 -A DOCKER-USER -i lo -j RETURN
--A DOCKER-USER -p tcp --dport 8443 -j DROP
+$DROP_RULE
 -A DOCKER-USER -j RETURN
 COMMIT
 # END PSLAB DOCKER-USER
