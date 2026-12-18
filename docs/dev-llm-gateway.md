@@ -35,7 +35,8 @@ VS Code (Continue) ──HTTPS──▶ llm.worklabs-acme.de ──▶ demo-llmg
 
 ## VS Code on the jump host (extension Continue)
 
-Configure the extension manually:
+`deployment\windows\setup-vscode.ps1` writes this configuration (asks for the API key) together with the other VS Code
+settings. Manual configuration:
 
 `%USERPROFILE%\.continue\config.yaml`:
 
@@ -64,7 +65,7 @@ authentication, so the gateway offers an Ollama-compatible subset – `/api/vers
 (default `10.30.50.10/32`, the jump host). All requests still run through the guardrail.
 
 1. `.env` on the VM: `LLMGW_TRUSTED_CLIENTS=10.30.50.10/32`, then `docker compose --profile codeassist up -d llmgw`.
-2. VS Code setting (user or workspace):
+2. VS Code setting (user or workspace; `setup-vscode.ps1` writes it to the workspace):
    `"github.copilot.chat.byok.ollamaEndpoint": "https://llm.worklabs-acme.de"`
 3. Copilot Chat → model picker → *Manage Models* → *Ollama* → select `ollama-qwen`.
 4. Use the chat (Ask / Interactive). Agent mode sends very large prompts with all tool descriptions – far more than the
