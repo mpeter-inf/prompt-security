@@ -82,7 +82,7 @@ make several calls each.
 ```bash
 git clone https://github.com/mpeter-inf/prompt-security.git && cd prompt-security
 sudo ./deployment/ubuntu/install-docker.sh                 # log in again afterwards
-sudo JUMP_IP=10.30.50.10 ./deployment/ubuntu/configure-firewall.sh
+sudo ADMIN_NET=10.10.5.0/24 ./deployment/ubuntu/configure-firewall.sh
 cp .env.example .env && ./deployment/ubuntu/generate-secrets.sh
 ```
 
