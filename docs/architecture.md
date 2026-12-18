@@ -13,7 +13,6 @@ Companion documents:
 | [README](../README.md) | quick start, module overview, test catalog tables |
 | [docker-containers.md](docker-containers.md) | every container, Dockerfile, network, volume, hardening |
 | [go-live.md](go-live.md) | step-by-step go-live with gates and troubleshooting |
-| [jump-host.md](jump-host.md) | Windows jump host: root CA, extension, Prompt agent, VS Code |
 | [tenant-policies.md](tenant-policies.md) | recommended Prompt Security policies per APP-ID |
 | [dev-llm-gateway.md](dev-llm-gateway.md) | internal LLM gateway for developers |
 | [open-webui.md](open-webui.md) | Open WebUI with MCP tools |
@@ -688,15 +687,14 @@ All configuration is in `.env` (template: `.env.example`). Groups:
 | `deployment/ubuntu/deploy-lab.sh` | build images, start the core, create module containers, pull models |
 | `deployment/ubuntu/reset-lab.sh [--full]` | soft reset, or delete everything including volumes |
 
-### 10.2 Jump host (Windows, PowerShell)
+### 10.2 Windows scripts (PowerShell)
+
+The jump host runs on the Ubuntu machine and is set up outside this repository. The only Windows script left is for the
+domain controller.
 
 | Script | Purpose |
 |---|---|
-| `install-root-ca.ps1` | trust the root CA (thumbprint check) |
-| `configure-dns.ps1` / `configure-hosts.ps1` | DNS records on the domain controller, or hosts entries as fallback |
-| `new-rdp-certificate.ps1` | CSR / install for the RDP certificate |
-| `configure-proxy-pac.ps1` | PAC routing for the Prompt agent |
-| `setup-vscode.ps1` | Git (schannel), Copilot and Continue extensions, Continue config for the internal LLM, clone of the demo repo, `.vscode/mcp.json`, Copilot Ollama endpoint; options `-McpOnly`, `-McpServers`, `-RenameRootMcp`, `-SkipExtensions`, `-SkipContinue`, `-SkipClone` |
+| `configure-dns.ps1` | DNS records for the lab host names on the domain controller |
 
 PowerShell scripts are ASCII-only on purpose (Windows PowerShell 5.1 reads UTF-8 without BOM as ANSI); a unit test
 enforces it.
@@ -708,7 +706,7 @@ enforces it.
 3. Switch to API mode: set `SECURITY_MODE=api`, APP-IDs, recreate the containers that read them; `make probe`,
    `make smoke-full` (§6).
 4. Optional gateway mode with the guardrail config (§7).
-5. Jump host: root CA, DNS, login, extension, Prompt agent, VS Code (§8; [jump-host.md](jump-host.md)).
+5. Jump host (set up outside this repository): root CA, DNS, login, extension, Prompt agent, VS Code (§8).
 6. Acceptance run over all catalogs and cards (§9); optionally Red Teaming (§10).
 
 ### 10.4 Updating
@@ -774,7 +772,7 @@ block.
 
 Define the server (tools, data, descriptions) in `modules/code-assistant/app/mcp_extra.py`, register its path in
 `PATHS`, add presets and test cases (`MCP-*`), an entry in the Open WebUI `TOOL_SERVER_CONNECTIONS`, and in
-`setup-vscode.ps1`.
+the MCP configuration of the developer workspace (`.vscode/mcp.json`).
 
 ### New attack
 

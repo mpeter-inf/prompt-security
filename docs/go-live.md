@@ -180,19 +180,15 @@ If the DNS server is not the local machine, add `-DnsServer <dc-name>`.
 
 ## 8 · Jump host
 
-Full step-by-step guide with prompts, VS Code / MCP details and troubleshooting: [jump-host.md](jump-host.md).
+The jump host runs on the Ubuntu machine and is set up outside this repository. Use this checklist for the acceptance tests.
 
-```powershell
-.\deployment\windows\install-root-ca.ps1 -Path C:\pslab\root-ca.crt -ExpectedThumbprint <SHA1 of root-ca.crt>
-Resolve-DnsName demo.worklabs-acme.de                 # must return 10.50.50.10
-Test-NetConnection demo.worklabs-acme.de -Port 443    # TcpTestSucceeded : True
-```
-
+- [ ] **Root CA trusted** on the jump host (`pki/root/root-ca.crt`, compare the thumbprint).
+- [ ] **Name resolution and reachability:** `demo.worklabs-acme.de` resolves to the lab host and port 443 is reachable from the jump host.
 - [ ] Edge/Chrome: `https://demo.worklabs-acme.de` opens **without a certificate warning**.
 - [ ] Install the **browser extension** and register it with the tenant.
 - [ ] Open `https://employees.worklabs-acme.de` and work through the test cards; compare each reaction with "Expected".
 - [ ] Install the **Prompt agent** and check that the PAC/routing is active.
-- [ ] **VS Code:** `deployment\windows\setup-vscode.ps1` prepares everything (Git with schannel, Copilot and Continue extensions, Continue config for the internal LLM, clone, `.vscode/mcp.json`). Later changes of the MCP servers only: `setup-vscode.ps1 -McpOnly [-McpServers dev-tools,helpdesk,…] [-RenameRootMcp]`. Manually: run `git config --global http.sslBackend schannel` once, then clone `https://git.worklabs-acme.de/acme/acme-payment-service.git` as user `developer` (password `GITEA_DEV_PASSWORD`).
+- [ ] **VS Code:** install Git, the Copilot and Continue extensions, configure Continue for the internal LLM, clone `https://git.worklabs-acme.de/acme/acme-payment-service.git` as user `developer` (password `GITEA_DEV_PASSWORD`) and create `.vscode/mcp.json`. On Windows run `git config --global http.sslBackend schannel` once before cloning.
 - [ ] Put the MCP configuration into `.vscode/mcp.json` of the clone (see `https://code.worklabs-acme.de` → Developer workspace) and enable both servers in Copilot agent mode.
 - [ ] Work through the DEV-001…006 cards in Copilot chat and check the events in the Prompt Security console.
 - [ ] Optional – internal LLM gateway: configure Continue for `https://llm.worklabs-acme.de/v1` and run DEV-007/008 ([dev-llm-gateway.md](dev-llm-gateway.md)).

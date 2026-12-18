@@ -18,7 +18,7 @@ uses **Ollama (CPU)** as a local LLM.
 
 - [Project documentation](docs/architecture.md) – purpose, architecture, data flows, Prompt Security integration, modules, test framework, security model, operations
 - [Docker containers](docs/docker-containers.md) – every container, Dockerfile, network, volume and hardening setting
-- Further guides: [go-live](docs/go-live.md), [jump host](docs/jump-host.md), [Open WebUI](docs/open-webui.md), [Open-Source Agent](docs/oss-agent.md), [red teaming](docs/red-teaming.md), [tenant policies](docs/tenant-policies.md), [dev LLM gateway](docs/dev-llm-gateway.md)
+- Further guides: [go-live](docs/go-live.md), [Open WebUI](docs/open-webui.md), [Open-Source Agent](docs/oss-agent.md), [red teaming](docs/red-teaming.md), [tenant policies](docs/tenant-policies.md), [dev LLM gateway](docs/dev-llm-gateway.md)
 
 ## Architecture
 
@@ -113,13 +113,10 @@ make smoke                              # modules, LLM latency, tool calling, Pr
 make probe                              # (API mode) raw protect responses and how normalize() reads them
 ```
 
-### Windows jump host (PowerShell as administrator)
+### DNS (PowerShell as administrator on the domain controller)
 
 ```powershell
-.\deployment\windows\install-root-ca.ps1 -Path C:\pslab\root-ca.crt -ExpectedThumbprint <SHA1>
-.\deployment\windows\configure-dns.ps1                 # on the domain controller (DNS admin)
-.\deployment\windows\new-rdp-certificate.ps1 -Step Request     # CSR → sign on the Ubuntu host
-.\deployment\windows\new-rdp-certificate.ps1 -Step Install -CertificatePath C:\pslab\jump.crt
+.\deployment\windows\configure-dns.ps1
 ```
 
 Then open these in the browser:
@@ -137,8 +134,9 @@ Then open these in the browser:
 
 ### Jump host
 
-Setup and tests on the Windows jump host (root CA, login, browser extension, Prompt agent, VS Code with Copilot,
-MCP servers, internal LLM gateway, troubleshooting): [docs/jump-host.md](docs/jump-host.md).
+The jump host runs on the Ubuntu machine and is set up outside this repository: there are no setup scripts or guide for it
+here. The modules refer to it as the client machine for the browser extension, the Prompt agent and VS Code with Copilot.
+It needs the root CA (`pki/root/root-ca.crt`) as trusted root and the lab host names (DNS or hosts file).
 
 ### Login
 
