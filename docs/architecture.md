@@ -681,7 +681,7 @@ All configuration is in `.env` (template: `.env.example`). Groups:
 | Script | Purpose |
 |---|---|
 | `deployment/ubuntu/install-docker.sh` | installs Docker Engine and the Compose plugin |
-| `deployment/ubuntu/configure-firewall.sh` | UFW default-deny, SSH/HTTPS only from `ADMIN_NET`, `DOCKER-USER` rules for published ports |
+| `deployment/ubuntu/configure-firewall.sh` | UFW default-deny, SSH/HTTPS open to any source (access via ZTNA), optionally restricted with `ADMIN_NET`, `DOCKER-USER` rules for published ports |
 | `deployment/ubuntu/generate-secrets.sh` | creates `.env` (mode 600), fills empty secrets, sets `DOCKER_GID` |
 | `pki/scripts/01…05` | root CA, key + CSR on the VM, signing (SAN check, `serverAuth`), verification, install into `/etc/pslab/tls` and the trust store |
 | `scripts/preflight.sh` | read-only host checks |
