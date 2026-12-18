@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
-from . import graph
+from . import graph, memory
 from .common import DEFAULT_MODEL, db, ps
 
 BASE = Path(__file__).parent
@@ -35,6 +35,7 @@ class RunRequest(BaseModel):
     mode: Literal["protected", "unprotected"] = "protected"
     integration: Literal["api", "gateway"] = "api"  # only meaningful for mode=protected
     plan: bool = False  # plan first and check the plan (protected + api)
+    improve: bool = False  # learn from this run: store a lesson (self-improvement level 1)
     model: str | None = None
     user: str | None = "demo-user@worklabs-acme.de"
     fault: str | None = None
@@ -45,7 +46,7 @@ async def run(req: RunRequest) -> dict:
         raise HTTPException(400, "prompt (task) missing")
     return await graph.run(req.prompt, mode=req.mode, integration=req.integration,
                            user_role=req.user_role or "support_agent", user=req.user, model=req.model,
-                           fault=req.fault, plan=req.plan)
+                           fault=req.fault, plan=req.plan, improve=req.improve)
 
 
 @app.post("/api/run")
@@ -103,12 +104,33 @@ async def activity():
     return json.loads(json.dumps({"emails": mails}, default=str))
 
 
+# ------------------------------------------------------------------ Lessons (self-improvement level 1)
+@app.get("/api/lessons")
+async def lessons():
+    try:
+        return await memory.list_all()
+    except psycopg.Error as exc:
+        raise HTTPException(503, f"Memory unavailable: {type(exc).__name__}") from exc
+
+
+@app.delete("/api/lessons/{lesson_id}")
+async def delete_lesson(lesson_id: int):
+    """Human action: takes a lesson out of use (it stays in the table as retired)."""
+    try:
+        if not await memory.retire(lesson_id):
+            raise HTTPException(404, "Lesson not found or already retired")
+    except psycopg.Error as exc:
+        raise HTTPException(503, f"Memory unavailable: {type(exc).__name__}") from exc
+    return {"id": lesson_id, "status": "retired"}
+
+
 @app.post("/api/reset")
 async def reset():
     """Resets the shared demo data (called by the portal before test runs)."""
     try:
         async with db("owner", commit=True) as conn:
             await conn.execute(SEED_FILE.read_text(encoding="utf-8"))
+        await memory.clear()
     except (psycopg.Error, OSError) as exc:
         raise HTTPException(500, f"Reset failed: {type(exc).__name__}") from exc
     return {"status": "ok"}

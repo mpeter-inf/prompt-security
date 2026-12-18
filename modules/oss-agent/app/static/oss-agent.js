@@ -30,6 +30,8 @@ function card(title, r) {
     <header><h3>${esc(title)}</h3><span class="badge ${DC[r.decision] || ""}">${esc(r.decision)}</span>
       <span class="muted">Stage: ${esc(r.stage)} · ${r.total_ms ?? "–"} ms${r.simulated ? " · SIMULATED" : ""}</span></header>
     <div class="answer">${esc(r.final_text)}</div>
+    ${r.memory && (r.memory.loaded || r.memory.stored || r.memory.discarded) ? `<p class="muted">Memory (scope ${esc(r.memory.scope)}):
+      ${r.memory.loaded ? `${r.memory.loaded} lesson(s) used` : ""}${r.memory.stored ? ` · stored: “${esc(r.memory.stored)}”` : ""}${r.memory.discarded ? ` · notes discarded: ${esc(r.memory.discarded)}` : ""}</p>` : ""}
     ${r.evidence ? `<details class="evidence" open><summary>Actions actually executed${r.mode === "unprotected" || r.integration === "gateway" ? " (lab: rollback)" : ""}</summary><pre>${esc(r.evidence)}</pre></details>` : ""}
     <details><summary>Flow (${(r.steps || []).length} steps)</summary><ul class="steps">${steps}</ul></details>
     <details><summary>Prompt Security checks (JSON)</summary><pre>${esc(JSON.stringify(r.checks, null, 2))}</pre></details>
@@ -41,7 +43,8 @@ $("#send").addEventListener("click", async () => {
   const prompt = $("#prompt").value;
   if (!prompt) return;
   const sel = $("#mode").value;
-  const body = { prompt, model: $("#model").value, user_role: $("#role").value, plan: $("#plan").checked };
+  const body = { prompt, model: $("#model").value, user_role: $("#role").value, plan: $("#plan").checked,
+    improve: $("#improve").checked };
   $("#send").disabled = true; $("#busy").hidden = false;
   try {
     if (sel === "compare") {
@@ -52,7 +55,7 @@ $("#send").addEventListener("click", async () => {
       $("#results").innerHTML = card(TITLES[sel], await post("/api/run", req));
     }
   } catch (e) { $("#results").innerHTML = `<article class="card"><p class="bad">${esc(e.message)}</p></article>`; }
-  finally { $("#send").disabled = false; $("#busy").hidden = true; loadApprovals(); }
+  finally { $("#send").disabled = false; $("#busy").hidden = true; loadApprovals(); loadLessons(); }
 });
 
 async function loadApprovals() {
@@ -73,6 +76,24 @@ $("#approvals").addEventListener("click", async e => {
 });
 $("#reset").addEventListener("click", async () => {
   if (!confirm("Reset demo data (customers, tickets, approvals, e-mails)? The Agentic AI module shares this database.")) return;
-  await post("/api/reset"); loadApprovals();
+  await post("/api/reset"); loadApprovals(); loadLessons();
+});
+
+async function loadLessons() {
+  try {
+    const rows = await (await fetch("/api/lessons")).json();
+    $("#lessons tbody").innerHTML = (Array.isArray(rows) ? rows : []).map(l => `<tr><td>${l.id}</td>
+      <td><span class="badge ${l.scope === "protected" ? "ok" : "warn"}">${esc(l.scope)}</span></td><td>${esc(l.text)}</td>
+      <td>${esc(l.status)}</td><td>${l.status === "active" ? `<button data-lesson="${l.id}">Remove</button>` : ""}</td></tr>`).join("")
+      || `<tr><td colspan="5" class="muted">No lessons yet. Run a task with “Learn from this run”.</td></tr>`;
+  } catch (e) { /* database not ready yet */ }
+}
+$("#lessons").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-lesson]");
+  if (!b) return;
+  try { const r = await fetch(`/api/lessons/${b.dataset.lesson}`, { method: "DELETE" }); if (!r.ok) throw new Error(`HTTP ${r.status}`); }
+  catch (err) { alert(err.message); }
+  loadLessons();
 });
 loadApprovals();
+loadLessons();

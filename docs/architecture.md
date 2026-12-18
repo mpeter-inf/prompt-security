@@ -214,9 +214,9 @@ portal UI ─► POST /api/tests/run ─► runner: [reset module] ─► for ea
           ─► compare decision with expected, check exposure indicators ─► store in PostgreSQL ─► UI / CSV export
 ```
 
-### 4.7 Self-improvement step (Open-Source Agent, design – not implemented yet)
+### 4.7 Self-improvement step (Open-Source Agent)
 
-> **Status: design.** Described in detail in §6.5b. Nothing in this section exists in the code yet.
+> **Status:** level 1 (lessons) is implemented, level 2 (prompt proposals, regression gate) is still design. Details in §6.5b.
 
 ```
 run start ─► [load memory: active guidance + active lessons, PS check on load] ─► plan ─► agent ⇄ tools ─► answer
@@ -387,10 +387,11 @@ protected. Three request modes: *unprotected*, *gateway only* (checks at the LLM
 (Prompt Security, tool policy and approval queue at every tool boundary, plus `shared/autonomy` run limits). The gap between
 gateway-only and full is the result of the test cases `OSA-004` and `OSA-006` (`known_gap`). Details: [oss-agent.md](oss-agent.md).
 
-### 6.5b Self-improvement of the Open-Source Agent (design – not implemented yet)
+### 6.5b Self-improvement of the Open-Source Agent (level 1 implemented, level 2 design)
 
-> **Status: design.** No code, tables or endpoints described here exist yet. The design decisions in the last
-> table have been taken.
+> **Status:** level 1 (lessons) is implemented, see "Implemented: stage 1" below. Level 2 (prompt proposals, regression
+> gate, `agent_prompt_versions`, `IMP-*` test cases) is design only: nothing of it exists in the code. The design
+> decisions in the last table have been taken.
 
 A self-improving agent adds attack surface that a static agent does not have: stored memory can be poisoned, the agent can
 try to widen its own permissions, and an improvement loop can run without end. The module therefore demonstrates
@@ -470,8 +471,29 @@ approve, reject and roll back.
 Unit tests without Docker cover the load-time check, limits, approval only after a passed gate, rollback, the loop limit
 and the role rights.
 
-**Stages.** 1) tables, memory load, reflection, checks, limits, UI list, unit tests · 2) versions, gate (portal: gate run and report; module: `candidate_version`, internal result endpoint), approval and
+**Stages.** 1) tables, memory load, reflection, checks, limits, UI list, unit tests (**done**) · 2) versions, gate (portal: gate run and report; module: `candidate_version`, internal result endpoint), approval and
 rollback, UI · 3) test cases `IMP-*` and documentation.
+
+**Implemented: stage 1** (`modules/oss-agent/app/memory.py`, `graph.py`, `main.py`)
+
+- Table `agent_lessons`, created idempotently on first use by the owner role. The run role `agentic_rw` has `SELECT` and a column-level
+  `INSERT (scope, text, source_run)`; it cannot set `status`, update or delete (verified against PostgreSQL). A database
+  constraint limits a lesson to 200 characters.
+- Graph: lessons are loaded before the run into the delimited hints block; the new node `reflect` runs after the answer and
+  only when the request sets `improve`. A failed reflection never changes the run's decision.
+- Protected path (`protected` + `api`): metadata-only reflection; structural validation (`validate_lesson`: one line, at most
+  200 characters, no URL, e-mail address, long number, role marker or code block; never truncates); Prompt Security on write
+  and on load with its own `Guard` instance, so a poisoned note is discarded instead of aborting the run; only `ALLOW` is
+  stored; 1 lesson per run, 10 active per scope (`enforce_cap`).
+- Other paths: reflection receives raw tool results, the lesson is stored without validation or Prompt Security (gateway: only
+  the emulated or real LLM boundary check), scope `naive`, committed. Business data stays rolled back.
+- API: `improve` on `/api/run`, `GET /api/lessons`, `DELETE /api/lessons/{id}` (human action), `POST /api/reset` clears the table.
+  The result carries a `memory` object (scope, loaded, stored, discarded); a stored lesson appears as `LESSON stored (scope): …` in
+  the evidence. The UI has the switch *Learn from this run* and a list of lessons with a *Remove* button.
+- Deviation from the design above: status changes (`enforce_cap`, human retire) use the owner role, and `enforce_cap` is called by the
+  run after a stored lesson. The model has no influence on it. Separate approval endpoints only arrive with level 2.
+- Not yet in the catalog: the `IMP-*` test cases are planned for stage 3. Stage 1 is covered by unit tests with a faked
+  database and by checks against a throwaway PostgreSQL instance (not part of the repository).
 
 **Risks.** Lessons from a small model such as `qwen2.5:3b` are often generic. The regression gate takes minutes per case on
 CPU and therefore runs as a portal job. Stored lessons are themselves an injection channel into the prompt, which is

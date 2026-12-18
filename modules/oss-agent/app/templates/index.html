@@ -34,6 +34,9 @@
       <label title="Full protection only: the agent proposes a plan first; the plan is checked against the tool policy before any tool runs.">
         <input type="checkbox" id="plan"> Plan first, check plan (full protection)
       </label>
+      <label title="After the run the agent writes one short lesson that is used in later runs. Full protection checks it before storing and when loading; the other modes do not.">
+        <input type="checkbox" id="improve"> Learn from this run (lessons)
+      </label>
     </div>
     <div id="examples" class="examples"></div>
     <label>Task for the agent
@@ -46,6 +49,13 @@
   </section>
 
   <section id="results"></section>
+
+  <section class="panel" id="learning-panel">
+    <h2>Lessons learned (self-improvement, level 1)</h2>
+    <p class="muted">Notes the agent wrote after earlier runs. Scope <b>protected</b> is only read by the fully protected path,
+      <b>naive</b> by all other modes. A lesson can be removed here at any time.</p>
+    <table class="tbl" id="lessons"><thead><tr><th>#</th><th>Scope</th><th>Lesson</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+  </section>
 
   <section class="panel">
     <h2>Approval queue (human-in-the-loop)</h2>

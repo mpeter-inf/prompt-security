@@ -38,6 +38,20 @@ The expected result is the point of the module: in *gateway only* mode an unauth
 `send_email` without approval are **not** stopped (lab: rolled back). The test cases `OSA-004` and `OSA-006` carry a
 `known_gap` text for exactly this; the exposure indicator flags the executed action.
 
+## Self-improvement, level 1: lessons
+
+With `"improve": true` (UI: *Learn from this run*) the agent writes one short lesson after the run. Later runs get the lessons
+of their scope as a delimited block of *untrusted* hints in the system prompt. Design and controls:
+[architecture §6.5b](architecture.md).
+
+| Mode | Scope | Reflection sees | Checks on write / load |
+|---|---|---|---|
+| full (`protected` + `api`) | `protected` | metadata only (task, tool names, outcome) | structure (one line, ≤ 200 characters, no URL / e-mail / long number / role marker), Prompt Security on write **and** on load, only ALLOW is stored, max. 1 per run and 10 active |
+| gateway only, unprotected | `naive` | raw tool results | none (gateway: LLM boundary only); committed, so poisoning shows across runs |
+
+A poisoned note in the protected scope is discarded on load and the run continues. *Remove* in the UI takes a lesson out of use,
+*Reset demo data* clears the table. The protected path never reads `naive` notes.
+
 ## Test cases
 
 | ID | Mode | Checks | Expected |
@@ -68,6 +82,7 @@ the module). *Reset demo data* resets both modules.
 
 ## Limits
 
+- Level 2 (prompt proposals with a portal-run regression gate) is design only, see architecture §6.5b.
 - The tool set mirrors `modules/agentic` (a unit test keeps tool names, role policy and system prompt in sync).
 - `qwen2.5:3b` calls tools unreliably across several steps; use a stronger model (`AGENTIC_MODEL`) for convincing runs.
 - Only the protected path may commit to the database; everything else is rolled back.
